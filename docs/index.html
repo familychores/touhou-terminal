@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Touhou Terminal — данмаку в твоём терминале</title>
+  <meta name="description" content="Touhou Terminal — фанатская данмаку-игра в духе Touhou Project, работающая прямо в терминале: три стадии, три босса, spell cards и пиксельная графика на полублоках ▌▀▐.">
+  <meta property="og:title" content="Touhou Terminal — данмаку в твоём терминале">
+  <meta property="og:description" content="Три стадии, три босса, spell cards и пиксельная графика прямо в терминале. Python 3, без зависимостей.">
+  <meta property="og:image" content="screenshots/title.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b0716'/%3E%3Ccircle cx='8' cy='8' r='4.5' fill='%23ff5c8a'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23fff0f5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="stars" aria-hidden="true"></div>
+  <div class="hero__inner">
+    <p class="hero__kicker">fan game · terminal danmaku · python 3</p>
+    <h1 class="hero__logo" aria-label="Touhou Terminal">
+      <span class="logo-pink">TOUHOU</span>
+      <span class="logo-cyan">TERMINAL</span>
+    </h1>
+    <p class="hero__tagline">~ данмаку в твоём терминале ~</p>
+    <p class="hero__lead">
+      Три стадии, три босса, семь spell cards и тысячи пуль — нарисованные
+      полублоками <code>▀</code> в настоящем 24-битном цвете. Без движка, без
+      картинок, без зависимостей: только Python и твой терминал.
+    </p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="#run">Как запустить</a>
+      <a class="btn btn--ghost" href="#controls">Управление</a>
+      <a class="btn btn--ghost" href="https://github.com/familychores/touhou-terminal" rel="noopener">GitHub</a>
+    </div>
+    <figure class="hero__shot">
+      <a href="screenshots/title.png" title="Открыть скриншот в полном размере">
+        <img src="screenshots/title.png" width="1320" height="880" alt="Титульный экран Touhou Terminal: пиксельный логотип на фоне ночного неба, Рейму и Ремилия по бокам, меню по центру">
+      </a>
+      <figcaption>Так выглядит игра в терминале 120×40 (шрифт 11×22 px)</figcaption>
+    </figure>
+  </div>
+</header>
+
+<main>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <h2><span class="prompt">$</span> Что внутри</h2>
+    <div class="cards cards--4">
+      <article class="card">
+        <h3>Пиксели из полублоков</h3>
+        <p>Каждый символ <code>▀</code> — это два пикселя по вертикали: верхний красится цветом текста, нижний — цветом фона. Экран 72×80 «пикселей» превращается в 120×40 ячеек терминала.</p>
+      </article>
+      <article class="card">
+        <h3>60 Гц физика, 30 fps рендер</h3>
+        <p>Логика идёт фиксированными шагами, а вывод в терминал — только изменившимися строками через ANSI-дифф. Никаких мерцаний и лишних байтов.</p>
+      </article>
+      <article class="card">
+        <h3>Настоящие механики данмаку</h3>
+        <p>Фокус-режим с видимым хитбоксом, graze, бомбы, сила выстрелов до 4 уровня, бонусы за spell cards и отдельные рекорды для каждой стадии.</p>
+      </article>
+      <article class="card">
+        <h3>Ноль зависимостей</h3>
+        <p>Только стандартная библиотека Python 3.14: <code>termios</code>, <code>select</code>, <code>math</code>, <code>json</code>. Один файл запуска — <code>touhou.py</code>.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt" id="demo">
+  <div class="wrap">
+    <h2><span class="prompt">$</span> Демо</h2>
+    <p class="section__lead">Бот играет первую стадию: волны фей, диалог с Чирно и первые spell cards. GIF собран из настоящих кадров игры.</p>
+    <figure class="demo">
+      <img src="demo.gif" width="900" height="540" loading="lazy" alt="Анимированная запись игры: титульный экран, заставка стадии, волны фей и бой с Чирно">
+      <figcaption>Запись в окне 100×30, ускоренно</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="stages">
+  <div class="wrap">
+    <h2><span class="prompt">$</span> Три стадии — три босса</h2>
+    <div class="stages">
+      <article class="stage stage--ice">
+        <header>
+          <span class="stage__no">STAGE 1</span>
+          <h3>Ледяной туман</h3>
+          <p class="stage__boss">Босс: Чирно — Ледяная фея</p>
+        </header>
+        <a href="screenshots/stage1.png" title="Открыть скриншот">
+          <img src="screenshots/stage1.png" width="1320" height="880" loading="lazy" alt="Первая стадия: синие пули-льдинки на фоне зимнего леса">
+        </a>
+        <ul class="spells">
+          <li><span>★</span> Ice Sign «Icicle Fall»</li>
+          <li><span>★</span> Freeze Sign «Perfect Freeze»</li>
+        </ul>
+        <p>Снежная поляна, синие и голубые феи. Чирно осыпает игрока сосульками и замораживает пули на полпути, чтобы потом выпустить их веером.</p>
+      </article>
+
+      <article class="stage stage--rainbow">
+        <header>
+          <span class="stage__no">STAGE 2</span>
+          <h3>Радужный сад</h3>
+          <p class="stage__boss">Босс: Хон Мэйлин — Хранительница ворот</p>
+        </header>
+        <a href="screenshots/stage2.png" title="Открыть скриншот">
+          <img src="screenshots/stage2.png" width="1320" height="880" loading="lazy" alt="Вторая стадия: разноцветные пули и радужные феи в саду">
+        </a>
+        <ul class="spells">
+          <li><span>★</span> Rainbow Sign «Rainbow Wind Chime»</li>
+          <li><span>★</span> Colorful Sign «Colorful Light Wind Chime»</li>
+        </ul>
+        <p>Ночной сад и радужные феи. Мэйлин крутит разноцветные вихри-колокольчики: пули меняют цвет и направление прямо на глазах.</p>
+      </article>
+
+      <article class="stage stage--scarlet">
+        <header>
+          <span class="stage__no">STAGE 3</span>
+          <h3>Багровая луна</h3>
+          <p class="stage__boss">Босс: Ремилия Скарлет — Алая луна</p>
+        </header>
+        <a href="screenshots/stage3-final.png" title="Открыть скриншот">
+          <img src="screenshots/stage3-final.png" width="1320" height="880" loading="lazy" alt="Третья стадия: плотный залп алых копий и ножей Ремилии">
+        </a>
+        <ul class="spells">
+          <li><span>★</span> Scarlet Sign «Scarlet Shoot»</li>
+          <li><span>★</span> Curse «Vlad Tepes' Curse»</li>
+          <li><span>★</span> Divine Spear «Spear of the Non-Existent God»</li>
+        </ul>
+        <p>Багровое небо и алые ножи. Самая сложная стадия: три spell card подряд, плотные кольца и копья, летящие наперерез.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt" id="gallery">
+  <div class="wrap">
+    <h2><span class="prompt">$</span> Галерея</h2>
+    <div class="gallery">
+      <figure>
+        <a href="screenshots/select.png"><img src="screenshots/select.png" width="1320" height="880" loading="lazy" alt="Экран выбора уровня с тремя карточками стадий и рекордами"></a>
+        <figcaption>Выбор уровня</figcaption>
+      </figure>
+      <figure>
+        <a href="screenshots/intro.png"><img src="screenshots/intro.png" width="1320" height="880" loading="lazy" alt="Заставка стадии: карточка босса Хон Мэйлин и список её spell cards"></a>
+        <figcaption>Заставка стадии</figcaption>
+      </figure>
+      <figure>
+        <a href="screenshots/howto.png"><img src="screenshots/howto.png" width="1320" height="880" loading="lazy" alt="Экран «Как играть» со списком правил и управления"></a>
+        <figcaption>Как играть</figcaption>
+      </figure>
+      <figure>
+        <a href="screenshots/stage3.png"><img src="screenshots/stage3.png" width="1320" height="880" loading="lazy" alt="Третья стадия: алые пули на фоне багровой луны и замка"></a>
+        <figcaption>Стадия 3: Багровая луна</figcaption>
+      </figure>
+      <figure>
+        <a href="screenshots/results.png"><img src="screenshots/results.png" width="1320" height="880" loading="lazy" alt="Экран результатов стадии со статистикой и новым рекордом"></a>
+        <figcaption>Итоги стадии</figcaption>
+      </figure>
+      <figure>
+        <a href="screenshots/ending.png"><img src="screenshots/ending.png" width="1320" height="880" loading="lazy" alt="Финальный экран с логотипом, текстом концовки и всеми персонажами"></a>
+        <figcaption>Концовка</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="controls">
+  <div class="wrap">
+    <h2><span class="prompt">$</span> Управление</h2>
+    <div class="controls">
+      <table class="keys">
+        <thead>
+          <tr><th>Клавиши</th><th>Действие</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Движение. Удерживай клавишу для плавного полёта.</td></tr>
+          <tr><td><kbd>Z</kbd> или <kbd>Пробел</kbd></td><td>Переключить фокус: медленно, зато видно хитбокс и удобнее проходить щели.</td></tr>
+          <tr><td><kbd>X</kbd></td><td>Бомба: очищает экран от пуль, бьёт врагов и даёт неуязвимость.</td></tr>
+          <tr><td><kbd>P</kbd> / <kbd>Esc</kbd></td><td>Пауза. Во время игры <kbd>Esc</kbd> также открывает меню паузы.</td></tr>
+          <tr><td><kbd>Enter</kbd> / <kbd>Z</kbd> / <kbd>Пробел</kbd></td><td>Подтвердить, пропустить диалог или заставку.</td></tr>
+          <tr><td><kbd>W</kbd> <kbd>S</kbd> / стрелки</td><td>Навигация по меню. В выборе уровня <kbd>1</kbd>–<kbd>3</kbd> — быстрый старт.</td></tr>
+        </tbody>
+      </table>
+      <aside class="tips">
+        <h3>Совет от Рейму</h3>
+        <ul>
+          <li><strong>Стрельба идёт сама.</strong> Сосредоточься на пулях и держи <kbd>Shift</kbd>-подобный фокус под большой палец — <kbd>Z</kbd>.</li>
+          <li><strong>Graze.</strong> Пролетая вплотную к пуле, получаешь очки и счётчик graze — но не жизни.</li>
+          <li><strong>Spell Card.</strong> Победи фазу босса, ни разу не попав под удар, — получишь крупный бонус и звёздочку в итогах.</li>
+          <li><strong>Красные P</strong> повышают силу выстрелов (до 4 уровня), <strong>синие ромбы</strong> дают очки.</li>
+          <li>Работает и на русской раскладке: <kbd>Ц</kbd><kbd>Ф</kbd><kbd>Ы</kbd><kbd>В</kbd> двигают, <kbd>Я</kbd> — фокус, <kbd>Ч</kbd> — бомба.</li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt" id="run">
+  <div class="wrap">
+    <h2><span class="prompt">$</span> Как запустить</h2>
+    <div class="run">
+      <div class="run__terminal" role="img" aria-label="Пример запуска в терминале">
+        <div class="term__bar"><i></i><i></i><i></i><span>bash — 120×40</span></div>
+<pre><code><span class="c-p">$</span> git clone https://github.com/familychores/touhou-terminal.git
+<span class="c-p">$</span> cd touhou-terminal
+<span class="c-p">$</span> python3 touhou.py
+
+<span class="c-g"># сразу с нужной стадии, без меню</span>
+<span class="c-p">$</span> python3 touhou.py --stage 2
+
+<span class="c-g"># сбросить рекорды и сохранение</span>
+<span class="c-p">$</span> python3 touhou.py --reset-save</code></pre>
+      </div>
+      <div class="run__notes">
+        <h3>Что нужно</h3>
+        <ul>
+          <li><strong>Python 3.14+</strong> — больше ничего устанавливать не надо.</li>
+          <li><strong>Настоящий терминал</strong> с поддержкой 24-битного цвета (truecolor): kitty, WezTerm, Alacritty, Foot, Konsole, GNOME Terminal, Windows Terminal и другие.</li>
+          <li><strong>Шрифт</strong> с полублоками <code>▀</code> и кириллицей — подойдёт любой моноширинный вроде JetBrains Mono, Cascadia Code, DejaVu Sans Mono.</li>
+          <li><strong>Окно</strong> не меньше 80×26 символов; лучше всего — 120×40 и больше. При изменении размера окна игра подстраивается на лету.</li>
+        </ul>
+        <h3>Ключи командной строки</h3>
+        <table class="keys keys--small">
+          <tbody>
+            <tr><td><code>--stage N</code></td><td>сразу начать со стадии 1–3</td></tr>
+            <tr><td><code>--reset-save</code></td><td>сбросить рекорды и прогресс</td></tr>
+            <tr><td><code>--save-file PATH</code></td><td>свой файл сохранения</td></tr>
+            <tr><td><code>--seed N</code></td><td>фиксированный seed случайности</td></tr>
+            <tr><td><code>--version</code></td><td>показать версию</td></tr>
+          </tbody>
+        </table>
+        <p class="muted">Рекорды хранятся в <code>~/.config/touhou-terminal/save.json</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="under-the-hood">
+  <div class="wrap">
+    <h2><span class="prompt">$</span> Как это устроено</h2>
+    <div class="cards cards--3">
+      <article class="card">
+        <h3>Рендер</h3>
+        <p><code>game/engine.py</code> держит кадровый буфер из пикселей и текстовый слой. Перед выводом он склеивает их в строки, где каждая ячейка — символ <code>▀</code> с цветом текста и фона. Неизменившиеся строки не перерисовываются.</p>
+      </article>
+      <article class="card">
+        <h3>Геймплей</h3>
+        <p><code>game/play.py</code> — 60 шагов в секунду: движение игрока, автоогонь, генерация пуль по паттернам, graze, столкновения, бомбы и фазы боссов. <code>game/stages.py</code> описывает волны и spell cards.</p>
+      </article>
+      <article class="card">
+        <h3>Спрайты и шрифт</h3>
+        <p><code>game/core.py</code> — пиксельный шрифт 5×7 для логотипов и «STAGE N», а также спрайты Рейму, Чирно, Мэйлин, Ремилии и фей, нарисованные вручную по пикселям.</p>
+      </article>
+      <article class="card">
+        <h3>Фоны</h3>
+        <p><code>game/background.py</code> рисует ночное небо, луну с ореолом, туман, сад и замок процедурно: градиенты, частицы и мягкие круги — всё в реальном времени.</p>
+      </article>
+      <article class="card">
+        <h3>Бот и скриншоты</h3>
+        <p><code>tools/bot.py</code> — эвристический бот: им проверяется проходимость стадий. <code>tools/capture.py</code> и <code>tools/make_gif.py</code> собирают PNG и GIF из настоящих кадров движка.</p>
+      </article>
+      <article class="card">
+        <h3>Тесты</h3>
+        <p><code>python3 -m unittest discover -s tests</code> — 63 теста: шрифт, спрайты, физика пуль, столкновения, фазы боссов, сохранения, сценарии меню, pty-запуск и прохождение всех трёх стадий ботом.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt" id="faq">
+  <div class="wrap wrap--narrow">
+    <h2><span class="prompt">$</span> Вопросы и ответы</h2>
+    <details open>
+      <summary>Почему картинка выглядит как пиксель-арт, если это терминал?</summary>
+      <p>Каждый символ <code>▀</code> (верхний полублок) занимает две вертикальные точки: верхняя половина окрашивается цветом символа, нижняя — цветом фона. Получается растр с вдвое большим вертикальным разрешением, чем у обычного текста, и полноценным 24-битным цветом. Текстовый слой рисуется обычными буквами поверх той же сетки.</p>
+    </details>
+    <details>
+      <summary>Можно ли играть в стандартном терминале без truecolor?</summary>
+      <p>Игра рассчитана на 24-битный цвет (<code>COLORTERM=truecolor</code>). В терминале, который понимает только 256 цветов, картинка сильно потеряет в качестве, а на очень старых эмуляторах может выглядеть некорректно.</p>
+    </details>
+    <details>
+      <summary>Есть ли музыка и звук?</summary>
+      <p>Нет — звук в терминале отключён намеренно. Зато есть анимации, вспышки, тряска экрана и тосты.</p>
+    </details>
+    <details>
+      <summary>Насколько сложная игра?</summary>
+      <p>Первая стадия спокойно проходится с первого-второго раза. Вторая требует привыкнуть к смене цветов и направлений. Третья — настоящий вызов: три spell card и плотные залпы, но с бомбами и фокусом она проходима.</p>
+    </details>
+    <details>
+      <summary>Игра сохраняет прогресс?</summary>
+      <p>Да: рекорды по стадиям, число прохождений и лучший общий счёт лежат в <code>~/.config/touhou-terminal/save.json</code>. Сбросить их можно ключом <code>--reset-save</code>.</p>
+    </details>
+    <details>
+      <summary>Это официальная игра Touhou Project?</summary>
+      <p>Нет. Это некоммерческая фанатская работа по мотивам Touhou Project. Все права на оригинальные персонажи и мир принадлежат ZUN / Team Shanghai Alice.</p>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p class="footer__logo"><span class="logo-pink">TOUHOU</span> <span class="logo-cyan">TERMINAL</span> <span class="muted">v1.0.0</span></p>
+    <p>Фанатская игра по мотивам Touhou Project. Touhou Project принадлежит ZUN / Team Shanghai Alice. Проект некоммерческий и не связан с правообладателями.</p>
+    <p class="footer__links">
+      <a href="https://github.com/familychores/touhou-terminal" rel="noopener">Исходный код на GitHub</a>
+      <span class="muted">·</span>
+      <a href="https://github.com/familychores/touhou-terminal/blob/main/LICENSE" rel="noopener">Лицензия MIT</a>
+      <span class="muted">·</span>
+      <span>Сделано с любовью к данмаку и терминалам</span>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
