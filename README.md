@@ -19,7 +19,7 @@ Screenshots and the demo GIF live on the project page: <https://familychores.git
 - **Four equippable skills** on a cooldown (`C`): Homing Amulet, Mini Spark, Time Stop and Soul Slash.
 - **Six stages:** Ice Mist, Rainbow Garden, Scarlet Moon, Voile Library, Clock Tower and the extra stage Forbidden Game, each with original backgrounds, mid-bosses, dialogues, boss phases and 17 Spell Cards.
 - **Three interface languages:** English (default), 中文 and Русский. Menus, HUD, dialogue, stage data, error messages and this README are localized; Spell Card names stay in English in every language.
-- **Original chiptune soundtrack and sound effects.** All 13 music tracks and 21 SFX are synthesized from scratch in pure Python and cached as WAV files — no copyrighted audio is shipped. Music and SFX can be toggled in-game with `M` or disabled with `--no-music` / `--no-sfx`; without a supported audio player the game runs silently.
+- **Original chiptune soundtrack and sound effects.** All 13 music tracks and 21 SFX are synthesized from scratch in pure Python and cached as WAV files — no copyrighted audio is shipped. You can drop your own local music files (for example your own copy of *U.N. Owen Was Her?*) into `~/.config/touhou-terminal/music/` to replace any built-in track — see [Custom music](#custom-music). Music and SFX can be toggled in-game with `M` or disabled with `--no-music` / `--no-sfx`; without a supported audio player the game runs silently.
 - **Adaptive layout:** works from 80×26, resizes on the fly; 120×40 or larger recommended.
 - **Progress saved** to `~/.config/touhou-terminal/save.json` (records, unlocked stages, language, character, skill, sound).
 - **Russian keyboard layout supported:** `ЦФЫВ` move, `Я` — focus, `Ч` — bomb, `З` — pause, `Щ` — quit.
@@ -50,6 +50,7 @@ Command-line options:
 | `--stage N` | start immediately at stage 1–6 (skipping the menus) |
 | `--no-music` | disable music |
 | `--no-sfx` | disable sound effects |
+| `--music-dir PATH` | folder with your own music files (default `~/.config/touhou-terminal/music`) |
 | `--reset-save` | reset records, progress and settings |
 | `--save-file PATH` | use a different save file |
 | `--seed N` | fixed random seed |
@@ -69,6 +70,31 @@ python3 touhou.py                  # launch the updated game
 ```
 
 `--update` runs `git fetch` + `git merge --ff-only` on your clone, so it never overwrites local edits: if tracked files have uncommitted changes, it stops and tells you to commit or stash them first. Copies downloaded as a ZIP (without `.git`) can't self-update — the command prints the `git clone` line to make a fresh checkout. Re-run `--update` any time a new version ships.
+
+### Custom music
+
+The repository ships only original chiptune, so no ZUN soundtrack or fan remix is bundled. You can still play your **own** music in the game: put audio files you legally have into `~/.config/touhou-terminal/music/` (or any folder passed with `--music-dir PATH`, or `$TOUHOU_MUSIC_DIR`). Supported formats: `.mp3`, `.flac`, `.ogg`, `.opus`, `.wav`, `.m4a`, `.aac`.
+
+Name a file after the track it should replace — matching ignores case, spaces and punctuation:
+
+```text
+~/.config/touhou-terminal/music/
+├── un_owen_was_her.mp3   # → Flandre: stage 6 theme and final boss theme
+├── stage1.mp3            # → stage 1 theme
+├── boss1.ogg             # → Cirno boss theme
+├── title.flac            # → title screen
+└── ending.mp3            # → ending / credits
+```
+
+| File name | Replaces |
+|---|---|
+| `title` | title screen / menus |
+| `stage1` … `stage6` | stage themes |
+| `boss1`, `boss2`, `boss3` | mid-game boss themes (Cirno / stage 3–4 bosses / Sakuya) |
+| `final` | final boss theme (Flandre) |
+| `ending`, `gameover` | ending and game-over themes |
+
+Friendly aliases also work: `cirno` → `stage1`, `meiling` → `stage2`, `remilia` → `stage3`, `patchouli` → `stage4`, `sakuya` → `stage5`, and `flandre` / `un_owen` / `un_owen_was_her` → both `stage6` and `final`. To put the same song on every stage, copy it under several names. A custom file always takes priority over the built-in track of that key; delete the file (or start with `--no-music`) to go back to the original chiptune. Playback needs one of `ffplay`, `pw-play` or `paplay`.
 
 ## Controls
 
@@ -143,12 +169,12 @@ Each stage starts with streaming, sweeping and hovering fairies, a mid-boss and 
 | `game/engine.py` | `Screen` (pixel + text layer), ANSI diffing, wide-character aware text, terminal I/O |
 | `game/i18n.py` | English, 中文 and Русский strings, language helpers |
 | `game/soundtrack.py` | original melodies and sound-effect definitions (13 tracks, 21 SFX) |
-| `game/music.py` | pure-Python chiptune synth, WAV cache and audio playback |
+| `game/music.py` | pure-Python chiptune synth, custom local track resolution, WAV cache and audio playback |
 | `game/updater.py` | self-update via git (`--check-update`, `--update`) with localized messages |
 | `tools/bot.py` | heuristic bot for clearability checks and demos |
 | `tools/capture.py` | render any scene to PNG (via SVG and `rsvg-convert`) |
 | `tools/make_gif.py` | build `docs/demo.gif` from bot-played frames |
-| `tests/test_game.py` | 92 `unittest` tests |
+| `tests/test_game.py` | 94 `unittest` tests |
 
 ## Tests
 
@@ -158,7 +184,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-The suite covers the font and sprites, rendering and ANSI diffing, wide-character text, localization parity across all three languages, character and skill rules, bullet physics and patterns, collisions, grazing, bombs, skills, boss phases, saves, menu navigation, the self-updater against a temporary git remote, the real process via pty in every language, bot clearability of all six stages and rendering of all 13 music tracks.
+The suite covers the font and sprites, rendering and ANSI diffing, wide-character text, localization parity across all three languages, character and skill rules, bullet physics and patterns, collisions, grazing, bombs, skills, boss phases, saves, menu navigation, the self-updater against a temporary git remote, custom-music override and alias resolution, the real process via pty in every language, bot clearability of all six stages and rendering of all 13 music tracks.
 
 ## Screenshots and demo
 
@@ -199,7 +225,7 @@ This is a non-commercial fan game based on Touhou Project. All rights to the ori
 - **Четыре сменных навыка** с перезарядкой (`C`): Самонаводящийся амулет, Мини-спарк, Остановка времени и Удар души.
 - **Шесть стадий:** Ледяной туман, Радужный сад, Багровая луна, Библиотека Вуаль, Часовая башня и extra-стадия Запретная игра — у каждой свои фоны, мини-боссы, диалоги, фазы боссов и 17 Spell Cards.
 - **Три языка интерфейса:** English (по умолчанию), 中文 и Русский. Меню, HUD, диалоги, данные стадий, сообщения об ошибках и этот README локализованы; названия Spell Cards везде остаются на английском.
-- **Оригинальный чиптюн-саундтрек и звуки.** Все 13 музыкальных тем и 21 SFX синтезируются с нуля на чистом Python и кэшируются в WAV — никакого чужого аудио в поставке нет. Звук переключается клавишей `M` или ключами `--no-music` / `--no-sfx`; если подходящего аудиоплеера нет, игра идёт молча.
+- **Оригинальный чиптюн-саундтрек и звуки.** Все 13 музыкальных тем и 21 SFX синтезируются с нуля на чистом Python и кэшируются в WAV — никакого чужого аудио в поставке нет. Но можно положить свою локальную музыку (например, собственный файл *U.N. Owen Was Her?*) в `~/.config/touhou-terminal/music/` и заменить любую встроенную тему — см. [Своя музыка](#своя-музыка). Звук переключается клавишей `M` или ключами `--no-music` / `--no-sfx`; если подходящего аудиоплеера нет, игра идёт молча.
 - **Адаптивная вёрстка:** окно не меньше 80×26, при изменении размера игра подстраивается на лету; рекомендуется 120×40 или больше.
 - **Сохранение прогресса** в `~/.config/touhou-terminal/save.json` (рекорды, открытые стадии, язык, героиня, навык, звук).
 - **Работает на русской раскладке:** `ЦФЫВ` двигают, `Я` — фокус, `Ч` — бомба, `З` — пауза, `Щ` — выход.
@@ -230,6 +256,7 @@ python3 touhou.py
 | `--stage N` | сразу начать со стадии 1–6 (минуя меню) |
 | `--no-music` | выключить музыку |
 | `--no-sfx` | выключить звуковые эффекты |
+| `--music-dir PATH` | папка с твоими музыкальными файлами (по умолчанию `~/.config/touhou-terminal/music`) |
 | `--reset-save` | сбросить рекорды, прогресс и настройки |
 | `--save-file PATH` | использовать другой файл сохранения |
 | `--seed N` | фиксированный seed случайности |
@@ -249,6 +276,31 @@ python3 touhou.py                  # запустить обновлённую �
 ```
 
 `--update` выполняет `git fetch` + `git merge --ff-only` для твоего клона и никогда не затирает локальные правки: если в отслеживаемых файлах есть незакоммиченные изменения, команда остановится и попросит закоммитить или спрятать их. Копии, скачанные ZIP-архивом (без `.git`), обновиться сами не могут — команда выведет строку `git clone` для свежего клона. Запускай `--update` каждый раз, когда выходит новая версия.
+
+### Своя музыка
+
+В репозитории лежит только оригинальный чиптюн — ни саундтрек ZUN, ни фанатские ремиксы в поставку не входят. Но свою музыку можно подключить самому: положи легально имеющиеся у тебя аудиофайлы в `~/.config/touhou-terminal/music/` (или в папку, указанную в `--music-dir PATH`, или в `$TOUHOU_MUSIC_DIR`). Поддерживаются `.mp3`, `.flac`, `.ogg`, `.opus`, `.wav`, `.m4a`, `.aac`.
+
+Назови файл по ключу темы, которую он заменяет — регистр, пробелы и знаки препинания не важны:
+
+```text
+~/.config/touhou-terminal/music/
+├── un_owen_was_her.mp3   # → Фландре: тема 6-й стадии и финального босса
+├── stage1.mp3            # → тема 1-й стадии
+├── boss1.ogg             # → тема босса Чирно
+├── title.flac            # → титульный экран
+└── ending.mp3            # → финал / титры
+```
+
+| Имя файла | Что заменяет |
+|---|---|
+| `title` | титульный экран и меню |
+| `stage1` … `stage6` | темы стадий |
+| `boss1`, `boss2`, `boss3` | темы боссов середины игры (Чирно / боссы стадий 3–4 / Сакуя) |
+| `final` | тема финального босса (Фландре) |
+| `ending`, `gameover` | темы финала и game over |
+
+Работают и понятные псевдонимы: `cirno` → `stage1`, `meiling` → `stage2`, `remilia` → `stage3`, `patchouli` → `stage4`, `sakuya` → `stage5`, а `flandre` / `un_owen` / `un_owen_was_her` → сразу `stage6` и `final`. Если хочешь одну песню на все стадии — скопируй файл под несколькими именами. Пользовательский файл всегда приоритетнее встроенной темы с тем же ключом; удали его (или запусти игру с `--no-music`), чтобы вернуться к оригинальному чиптюну. Для воспроизведения нужен один из `ffplay`, `pw-play` или `paplay`.
 
 ### Управление
 
@@ -323,12 +375,12 @@ python3 touhou.py                  # запустить обновлённую �
 | `game/engine.py` | `Screen` (пиксельный и текстовый слой), ANSI-дифф, текст с широкими символами, ввод-вывод терминала |
 | `game/i18n.py` | строки на английском, 中文 и русском, языковые помощники |
 | `game/soundtrack.py` | оригинальные мелодии и определения звуков (13 треков, 21 SFX) |
-| `game/music.py` | чиптюн-синтезатор на чистом Python, WAV-кэш и воспроизведение |
+| `game/music.py` | чиптюн-синтезатор на чистом Python, подхват своей музыки, WAV-кэш и воспроизведение |
 | `game/updater.py` | самообновление через git (`--check-update`, `--update`) с локализованными сообщениями |
 | `tools/bot.py` | эвристический бот для проверки проходимости и демо |
 | `tools/capture.py` | снимок любой сцены в PNG (через SVG и `rsvg-convert`) |
 | `tools/make_gif.py` | сборка `docs/demo.gif` из кадров, сыгранных ботом |
-| `tests/test_game.py` | 92 теста на `unittest` |
+| `tests/test_game.py` | 94 теста на `unittest` |
 
 ### Тесты
 
@@ -338,7 +390,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-Тесты покрывают шрифт и спрайты, рендер и ANSI-дифф, широкие символы, совпадение всех строк локализации, правила героинь и навыков, физику пуль и паттерны, столкновения, graze, бомбы, навыки, фазы боссов, сохранения, навигацию по меню, самообновление на временном git-репозитории, запуск настоящего процесса через pty на всех трёх языках, прохождение всех шести стадий ботом и рендер всех 13 музыкальных треков.
+Тесты покрывают шрифт и спрайты, рендер и ANSI-дифф, широкие символы, совпадение всех строк локализации, правила героинь и навыков, физику пуль и паттерны, столкновения, graze, бомбы, навыки, фазы боссов, сохранения, навигацию по меню, самообновление на временном git-репозитории, подмену и псевдонимы своей музыки, запуск настоящего процесса через pty на всех трёх языках, прохождение всех шести стадий ботом и рендер всех 13 музыкальных треков.
 
 ### Скриншоты и демо
 
@@ -379,7 +431,7 @@ TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 - **四种可装备技能（按 `C` 发动，自动冷却）：** 追踪御札、迷你火花、时间停止、灵魂斩击。
 - **六个关卡：** 冰雾湖畔、彩虹庭园、绯红之月、芙兰图书馆、钟楼以及额外关卡禁忌游戏，每关都有原创背景、中 Boss、对话、Boss 阶段和共 17 张 Spell Card。
 - **三种界面语言：** English（默认）、中文和 Русский。菜单、HUD、对话、关卡文本、错误提示和本 README 均已本地化；Spell Card 名称在所有语言中保留英文。
-- **原创芯片音乐与音效。** 13 首乐曲和 21 个音效全部用纯 Python 从零合成并缓存为 WAV，不附带任何受版权保护的音频。游戏中按 `M` 可开关全部声音，也可用 `--no-music` / `--no-sfx` 分别关闭；没有可用的播放器时游戏会静音运行。
+- **原创芯片音乐与音效。** 13 首乐曲和 21 个音效全部用纯 Python 从零合成并缓存为 WAV，不附带任何受版权保护的音频。你也可以把自己的音乐文件（例如你自己拥有的 *U.N. Owen Was Her?*）放进 `~/.config/touhou-terminal/music/` 来替换任意内置曲目——见[自定义音乐](#自定义音乐)。游戏中按 `M` 可开关全部声音，也可用 `--no-music` / `--no-sfx` 分别关闭；没有可用的播放器时游戏会静音运行。
 - **自适应布局：** 最小支持 80×26 的窗口，并能在运行中自动适应尺寸变化；推荐 120×40 或更大。
 - **进度自动保存** 到 `~/.config/touhou-terminal/save.json`（最高分、已解锁关卡、语言、角色、技能、声音设置）。
 - **支持俄语键盘布局：** `ЦФЫВ` 移动，`Я` 低速，`Ч` 炸弹，`З` 暂停，`Щ` 退出。
@@ -410,6 +462,7 @@ python3 touhou.py
 | `--stage N` | 直接从第 1–6 关开始（跳过菜单） |
 | `--no-music` | 关闭音乐 |
 | `--no-sfx` | 关闭音效 |
+| `--music-dir PATH` | 存放自定义音乐文件的文件夹（默认 `~/.config/touhou-terminal/music`） |
 | `--reset-save` | 重置最高分、进度与设置 |
 | `--save-file PATH` | 使用其他存档文件 |
 | `--seed N` | 固定随机种子 |
@@ -429,6 +482,31 @@ python3 touhou.py                  # 启动更新后的游戏
 ```
 
 `--update` 会对你的克隆执行 `git fetch` + `git merge --ff-only`，因此绝不会覆盖本地修改：如果已跟踪的文件有未提交的更改，命令会停下并提示你先提交或暂存。通过 ZIP 下载的副本（没有 `.git`）无法自动更新——命令会打印 `git clone` 以便重新克隆。每次发布新版本后重新运行 `--update` 即可。
+
+### 自定义音乐
+
+仓库只附带原创芯片音乐，不包含任何 ZUN 原曲或同人混音。但你可以在游戏里播放**你自己的**音乐：把合法持有的音频文件放进 `~/.config/touhou-terminal/music/`（或用 `--music-dir PATH`、环境变量 `$TOUHOU_MUSIC_DIR` 指定其他文件夹）。支持 `.mp3`、`.flac`、`.ogg`、`.opus`、`.wav`、`.m4a`、`.aac`。
+
+文件按要替换的曲目命名即可——匹配时忽略大小写、空格和标点：
+
+```text
+~/.config/touhou-terminal/music/
+├── un_owen_was_her.mp3   # → 芙兰朵露：第 6 关主题曲与最终 Boss 主题曲
+├── stage1.mp3            # → 第 1 关主题曲
+├── boss1.ogg             # → 琪露诺 Boss 主题曲
+├── title.flac            # → 标题画面
+└── ending.mp3            # → 结局 / 制作人员名单
+```
+
+| 文件名 | 替换的内容 |
+|---|---|
+| `title` | 标题画面与菜单 |
+| `stage1` … `stage6` | 各关卡主题曲 |
+| `boss1`、`boss2`、`boss3` | 中盘 Boss 主题曲（琪露诺 / 第 3–4 关 Boss / 咲夜） |
+| `final` | 最终 Boss 主题曲（芙兰朵露） |
+| `ending`、`gameover` | 结局与 Game Over 主题曲 |
+
+也可以使用更友好的别名：`cirno` → `stage1`，`meiling` → `stage2`，`remilia` → `stage3`，`patchouli` → `stage4`，`sakuya` → `stage5`，而 `flandre` / `un_owen` / `un_owen_was_her` → 同时映射到 `stage6` 和 `final`。想让所有关卡播放同一首歌，就把它复制成多个文件名。自定义文件总是优先于同名的内置曲目；删除文件（或以 `--no-music` 启动）即可恢复原创芯片音乐。播放需要 `ffplay`、`pw-play` 或 `paplay` 之一。
 
 ### 操作
 
@@ -503,12 +581,12 @@ python3 touhou.py                  # 启动更新后的游戏
 | `game/engine.py` | `Screen`（像素层 + 文本层）、ANSI 差分、宽字符文本、终端输入输出 |
 | `game/i18n.py` | 英文、中文与俄文字符串及语言辅助函数 |
 | `game/soundtrack.py` | 原创旋律与音效定义（13 首乐曲、21 个音效） |
-| `game/music.py` | 纯 Python 芯片音乐合成器、WAV 缓存与音频播放 |
+| `game/music.py` | 纯 Python 芯片音乐合成器、自定义音乐匹配、WAV 缓存与音频播放 |
 | `game/updater.py` | 通过 git 自动更新（`--check-update`、`--update`），提示信息已本地化 |
 | `tools/bot.py` | 用于可通关性检查与演示的启发式机器人 |
 | `tools/capture.py` | 将任意场景渲染为 PNG（通过 SVG 与 `rsvg-convert`） |
 | `tools/make_gif.py` | 将机器人游玩画面合成为 `docs/demo.gif` |
-| `tests/test_game.py` | 92 个 `unittest` 测试 |
+| `tests/test_game.py` | 94 个 `unittest` 测试 |
 
 ### 测试
 
@@ -518,7 +596,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-测试覆盖字体与像素图、渲染与 ANSI 差分、宽字符文本、三种语言字符串的一致性、角色与技能规则、子弹物理与弹幕、碰撞、擦弹、炸弹、技能、Boss 阶段、存档、菜单导航、在临时 git 仓库上测试自动更新、三种语言下通过 pty 启动真实进程、机器人通关全部六个关卡，以及全部 13 首乐曲的渲染。
+测试覆盖字体与像素图、渲染与 ANSI 差分、宽字符文本、三种语言字符串的一致性、角色与技能规则、子弹物理与弹幕、碰撞、擦弹、炸弹、技能、Boss 阶段、存档、菜单导航、在临时 git 仓库上测试自动更新、自定义音乐的替换与别名解析、三种语言下通过 pty 启动真实进程、机器人通关全部六个关卡，以及全部 13 首乐曲的渲染。
 
 ### 截图与演示
 

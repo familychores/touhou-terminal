@@ -381,6 +381,7 @@
             <tr><td><code>--skill NAME</code></td><td data-i18n="cli.skill">skill: orb, spark, timestop or slash</td></tr>
             <tr><td><code>--no-music</code></td><td data-i18n="cli.no_music">start without music</td></tr>
             <tr><td><code>--no-sfx</code></td><td data-i18n="cli.no_sfx">start without sound effects</td></tr>
+            <tr><td><code>--music-dir PATH</code></td><td data-i18n="cli.music_dir">folder with your own music files (mp3/ogg/wav/flac)</td></tr>
             <tr><td><code>--reset-save</code></td><td data-i18n="cli.reset_save">reset high scores, progress and settings</td></tr>
             <tr><td><code>--save-file PATH</code></td><td data-i18n="cli.save_file">use a custom save file</td></tr>
             <tr><td><code>--seed N</code></td><td data-i18n="cli.seed">fixed random seed</td></tr>
@@ -422,7 +423,7 @@
       </article>
       <article class="card">
         <h3 data-i18n="u6.t">Bot, screenshots &amp; tests</h3>
-        <p data-i18n="u6.b"><code>tools/bot.py</code> proves all six stages are clearable. <code>tools/capture.py</code> and <code>tools/make_gif.py</code> build PNGs and GIFs from real engine frames. <code>python3 -m unittest discover -s tests</code> runs 92 tests, including the self-updater.</p>
+        <p data-i18n="u6.b"><code>tools/bot.py</code> proves all six stages are clearable. <code>tools/capture.py</code> and <code>tools/make_gif.py</code> build PNGs and GIFs from real engine frames. <code>python3 -m unittest discover -s tests</code> runs 94 tests, including the self-updater.</p>
       </article>
     </div>
   </div>
@@ -463,6 +464,10 @@
       <summary data-i18n="q8">Is this an official Touhou Project game?</summary>
       <p data-i18n="a8">No. This is a non-commercial fan work inspired by Touhou Project. All rights to the original characters and world belong to ZUN / Team Shanghai Alice.</p>
     </details>
+    <details>
+      <summary data-i18n="q9">Can I use my own Touhou music (like U.N. Owen Was Her?)?</summary>
+      <p data-i18n="a9">The repo bundles only original chiptune, so copyrighted OST tracks and fan remixes are not included. You can play your own files: drop <code>.mp3</code>, <code>.flac</code>, <code>.ogg</code>, <code>.wav</code> and so on into <code>~/.config/touhou-terminal/music/</code> named after a track (<code>stage6.mp3</code>, <code>title.ogg</code>, <code>boss1.mp3</code>). Friendly names such as <code>flandre.mp3</code> or <code>un_owen_was_her.mp3</code> map to Flandre's themes (<code>stage6</code> and <code>final</code>). A custom file replaces the built-in track for that key; <code>--music-dir PATH</code> picks another folder.</p>
+    </details>
   </div>
 </section>
 
@@ -470,7 +475,7 @@
 
 <footer class="footer">
   <div class="wrap">
-    <p class="footer__logo"><span class="logo-pink">TOUHOU</span> <span class="logo-cyan">TERMINAL</span> <span class="muted">v2.1.0</span></p>
+    <p class="footer__logo"><span class="logo-pink">TOUHOU</span> <span class="logo-cyan">TERMINAL</span> <span class="muted">v2.2.0</span></p>
     <p data-i18n="footer.tagline">A fan game inspired by Touhou Project. Touhou Project belongs to ZUN / Team Shanghai Alice. This project is non-commercial and not affiliated with the rights holders.</p>
     <p class="footer__links">
       <a href="https://github.com/familychores/touhou-terminal" rel="noopener" data-i18n="footer.src">Source on GitHub</a>
@@ -637,6 +642,7 @@
       "cli.skill": "умение: orb, spark, timestop или slash",
       "cli.no_music": "запуск без музыки",
       "cli.no_sfx": "запуск без звуковых эффектов",
+      "cli.music_dir": "папка с твоими музыкальными файлами (mp3/ogg/wav/flac)",
       "cli.reset_save": "сбросить рекорды, прогресс и настройки",
       "cli.save_file": "свой файл сохранения",
       "cli.seed": "фиксированный seed случайности",
@@ -658,7 +664,7 @@
       "u5.t": "Чиптюн и звук",
       "u5.b": "<code>game/music.py</code> синтезирует квадратные, треугольные и шумовые волны в WAV-кэш и передаёт их внешнему плееру. <code>game/soundtrack.py</code> хранит 13 оригинальных треков, <code>game/i18n.py</code> — строки на английском, китайском и русском.",
       "u6.t": "Бот, скриншоты и тесты",
-      "u6.b": "<code>tools/bot.py</code> проверяет проходимость всех шести стадий. <code>tools/capture.py</code> и <code>tools/make_gif.py</code> собирают PNG и GIF из настоящих кадров движка. <code>python3 -m unittest discover -s tests</code> — 92 теста, включая самообновление.",
+      "u6.b": "<code>tools/bot.py</code> проверяет проходимость всех шести стадий. <code>tools/capture.py</code> и <code>tools/make_gif.py</code> собирают PNG и GIF из настоящих кадров движка. <code>python3 -m unittest discover -s tests</code> — 94 теста, включая самообновление.",
 
       "faq.title": "Вопросы и ответы",
       "q1": "Почему картинка выглядит как пиксель-арт, если это терминал?",
@@ -677,6 +683,8 @@
       "a7": "Да: рекорды по стадиям, число прохождений, лучший счёт, язык, звук, выбранная героиня и умение лежат в <code>~/.config/touhou-terminal/save.json</code>. Сбросить их можно ключом <code>--reset-save</code>.",
       "q8": "Это официальная игра Touhou Project?",
       "a8": "Нет. Это некоммерческая фанатская работа по мотивам Touhou Project. Все права на оригинальные персонажи и мир принадлежат ZUN / Team Shanghai Alice.",
+      "q9": "Можно ли включить свою музыку из Touhou (например, U.N. Owen Was Her?)?",
+      "a9": "В репозитории только оригинальный чиптюн, поэтому защищённые OST и фанатские ремиксы в него не входят. Но свои файлы подключить можно: положи <code>.mp3</code>, <code>.flac</code>, <code>.ogg</code>, <code>.wav</code> и т. п. в <code>~/.config/touhou-terminal/music/</code>, назвав по ключу трека (<code>stage6.mp3</code>, <code>title.ogg</code>, <code>boss1.mp3</code>). Имена вроде <code>flandre.mp3</code> или <code>un_owen_was_her.mp3</code> подхватываются для тем Фландре (<code>stage6</code> и <code>final</code>). Свой файл заменяет встроенный трек с тем же ключом; <code>--music-dir PATH</code> задаёт другую папку.",
 
       "footer.tagline": "Фанатская игра по мотивам Touhou Project. Touhou Project принадлежит ZUN / Team Shanghai Alice. Проект некоммерческий и не связан с правообладателями.",
       "footer.src": "Исходный код на GitHub",
@@ -819,6 +827,7 @@
       "cli.skill": "技能：orb、spark、timestop 或 slash",
       "cli.no_music": "不播放音乐",
       "cli.no_sfx": "不播放音效",
+      "cli.music_dir": "存放自定义音乐文件的文件夹（mp3/ogg/wav/flac）",
       "cli.reset_save": "重置最高分、进度与设置",
       "cli.save_file": "使用自定义存档文件",
       "cli.seed": "固定随机种子",
@@ -840,7 +849,7 @@
       "u5.t": "芯片音乐与音效",
       "u5.b": "<code>game/music.py</code> 用方波、三角波与噪声合成 WAV 缓存并交给外部播放器；<code>game/soundtrack.py</code> 收录 13 首原创曲目，<code>game/i18n.py</code> 保存英、中、俄三语文案。",
       "u6.t": "机器人、截图与测试",
-      "u6.b": "<code>tools/bot.py</code> 验证六个关卡均可通关。<code>tools/capture.py</code> 与 <code>tools/make_gif.py</code> 用引擎真实画面生成 PNG 与 GIF。<code>python3 -m unittest discover -s tests</code> 共 92 项测试，包括自动更新。",
+      "u6.b": "<code>tools/bot.py</code> 验证六个关卡均可通关。<code>tools/capture.py</code> 与 <code>tools/make_gif.py</code> 用引擎真实画面生成 PNG 与 GIF。<code>python3 -m unittest discover -s tests</code> 共 94 项测试，包括自动更新。",
 
       "faq.title": "常见问题",
       "q1": "终端里的画面为什么看起来像像素画？",
@@ -859,6 +868,8 @@
       "a7": "会：各关最高分、通关次数、总最高分，以及语言、静音、主角与技能都保存在 <code>~/.config/touhou-terminal/save.json</code>。加 <code>--reset-save</code> 即可重置。",
       "q8": "这是官方的东方 Project 游戏吗？",
       "a8": "不是。这是基于东方 Project 世界观的非商业同人作品，角色与原作版权归 ZUN / Team Shanghai Alice 所有，本项目与版权方无关。",
+      "q9": "可以播放自己的东方音乐吗（例如 U.N. Owen Was Her?）？",
+      "a9": "仓库只附带原创芯片音乐，因此不包含受版权保护的 OST 或同人混音。不过你可以播放自己的文件：把 <code>.mp3</code>、<code>.flac</code>、<code>.ogg</code>、<code>.wav</code> 等放进 <code>~/.config/touhou-terminal/music/</code>，按曲目键命名（<code>stage6.mp3</code>、<code>title.ogg</code>、<code>boss1.mp3</code>）；<code>flandre.mp3</code> 或 <code>un_owen_was_her.mp3</code> 这样的名字会映射到芙兰朵露的曲目（<code>stage6</code> 和 <code>final</code>）。自定义文件会覆盖同名内置曲目；<code>--music-dir PATH</code> 可指定其他文件夹。",
 
       "footer.tagline": "基于东方 Project 的非商业同人游戏。东方 Project 版权归 ZUN / Team Shanghai Alice 所有，本项目与版权方无关。",
       "footer.src": "GitHub 源码",

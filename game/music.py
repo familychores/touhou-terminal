@@ -4,6 +4,13 @@ Everything is synthesized with the standard library only (pulse, triangle and
 noise voices rendered into 16-bit mono WAV files) and cached on disk.  Tracks
 are original compositions in the Touhou style; no copyrighted music is used.
 
+Players can also drop their own legally obtained tracks into
+``~/.config/touhou-terminal/music/`` (or ``$TOUHOU_MUSIC_DIR``, or
+``--music-dir PATH``).  Files are matched by name to a track key, e.g.
+``stage6.mp3`` or ``final.ogg``; friendly aliases such as ``flandre`` or
+``un_owen_was_her`` map to the final boss theme.  Custom files always override
+the built-in synthesized track for that key.  Nothing copyrighted is bundled.
+
 Playback uses the first available player: ffplay, pw-play or paplay.  When no
 player or audio device exists, the game simply runs silently.
 """
@@ -604,6 +611,91 @@ def ensure_track(key: str, cache_dir: Path | None = None) -> Path:
     return path
 
 
+# --------------------------------------------------------------------------
+# Custom (local) music files
+# --------------------------------------------------------------------------
+CUSTOM_MUSIC_EXTS = (".mp3", ".flac", ".ogg", ".opus", ".wav", ".m4a", ".aac")
+
+# Friendly file names (normalised: lowercase letters and digits only) that
+# map onto a built-in track key.  Any name matching the key itself also works.
+TRACK_ALIASES: dict[str, tuple[str, ...]] = {
+    "title": ("titletheme", "menu", "menutheme"),
+    "stage1": ("cirno", "cirnotheme", "stage1theme"),
+    "stage2": ("meiling", "hongmeiling", "stage2theme"),
+    "stage3": ("remilia", "remiliascarlet", "scarlet", "stage3theme"),
+    "stage4": ("patchouli", "patchouliknowledge", "voile", "library", "stage4theme"),
+    "stage5": ("sakuya", "sakuyasizayoi", "clocktower", "stage5theme"),
+    "stage6": ("flandre", "flandrescarlet", "unowen", "unowenwasher", "owen", "stage6theme"),
+    "boss1": ("cirnoboss", "boss1theme"),
+    "boss2": ("meilingboss", "remiliaboss", "patchouliboss", "boss2theme"),
+    "boss3": ("sakuyaboss", "boss3theme"),
+    "final": ("flandre", "flandrescarlet", "unowen", "unowenwasher", "owen",
+              "unowenwasherher", "finalboss", "finaltheme"),
+    "ending": ("endingtheme", "staffroll", "credits"),
+    "gameover": ("gameovertheme", "gameovertune"),
+}
+
+
+def custom_music_dir() -> Path:
+    """Folder scanned for the player's own music files."""
+    env = os.environ.get("TOUHOU_MUSIC_DIR")
+    if env:
+        return Path(env).expanduser()
+    base = os.environ.get("XDG_CONFIG_HOME")
+    root = Path(base) if base else Path.home() / ".config"
+    return root / "touhou-terminal" / "music"
+
+
+def _norm_name(text: str) -> str:
+    return "".join(ch for ch in text.lower() if ch.isalnum())
+
+
+def track_names(key: str) -> tuple[str, ...]:
+    """All normalised file stems accepted for ``key`` (key itself first)."""
+    from .soundtrack import TRACKS
+    if key not in TRACKS:
+        raise KeyError(f"unknown track: {key!r}")
+    return (_norm_name(key), *(_norm_name(a) for a in TRACK_ALIASES.get(key, ())))
+
+
+def resolve_custom_track(key: str, music_dir: Path | None = None) -> Path | None:
+    """Return a local audio file overriding ``key``, or ``None``.
+
+    Files in ``music_dir`` (default :func:`custom_music_dir`) are matched by
+    normalised stem against :func:`track_names`; when several extensions
+    exist for the same name, the first in :data:`CUSTOM_MUSIC_EXTS` wins.
+    """
+    names = set(track_names(key))
+    folder = Path(music_dir).expanduser() if music_dir is not None else custom_music_dir()
+    try:
+        entries = sorted(folder.iterdir(), key=lambda p: p.name.lower())
+    except OSError:
+        return None
+    best: tuple[int, Path] | None = None
+    for entry in entries:
+        try:
+            if not entry.is_file():
+                continue
+        except OSError:
+            continue
+        ext = entry.suffix.lower()
+        if ext not in CUSTOM_MUSIC_EXTS or _norm_name(entry.stem) not in names:
+            continue
+        rank = CUSTOM_MUSIC_EXTS.index(ext)
+        if best is None or rank < best[0]:
+            best = (rank, entry)
+    return best[1] if best is not None else None
+
+
+def track_source(key: str, cache_dir: Path | None = None,
+                 music_dir: Path | None = None) -> Path:
+    """Path of the audio file to play for ``key``: custom file or built-in WAV."""
+    custom = resolve_custom_track(key, music_dir)
+    if custom is not None:
+        return custom
+    return ensure_track(key, cache_dir)
+
+
 def ensure_sfx(name: str, cache_dir: Path | None = None) -> Path:
     """Return the cached WAV for a sound effect, synthesizing it if needed."""
     if name not in SFX_BUILDERS:
@@ -638,8 +730,10 @@ class Audio:
     """
 
     def __init__(self, music: bool = True, sfx: bool = True,
-                 cache_dir: Path | None = None, player: str | None = None) -> None:
+                 cache_dir: Path | None = None, player: str | None = None,
+                 music_dir: Path | None = None) -> None:
         self._cache_dir = cache_dir
+        self._music_dir = Path(music_dir).expanduser() if music_dir is not None else None
         self._player = player if player is not None else detect_player()
         self._music_on = bool(music) and bool(self._player)
         self._sfx_on = bool(sfx) and bool(self._player)
@@ -787,7 +881,7 @@ class Audio:
                         self._cv.wait(0.05)
                         continue
                 try:
-                    path = ensure_track(want, self._cache_dir)
+                    path = track_source(want, self._cache_dir, self._music_dir)
                 except Exception:
                     with self._cv:
                         self._failed_music = True

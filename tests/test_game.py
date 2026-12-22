@@ -1070,6 +1070,56 @@ class TestAudio(unittest.TestCase):
             self.assertEqual(data[8:12], b"WAVE", key)
             self.assertGreater(len(data), 200_000, key)
 
+    def test_custom_music_files_override_builtin_tracks(self) -> None:
+        from game import music
+        base = tmp_save("custom")
+        folder = base / "music"
+        folder.mkdir(parents=True)
+        cache = base / "cache"
+        self.assertIsNone(music.resolve_custom_track("final", folder))
+        # a friendly alias (U.N. Owen style file name) maps to the final boss
+        owen = folder / "U.N. Owen Was Her?.mp3"
+        owen.write_bytes(b"ID3" + b"0" * 64)
+        (folder / "flandre.ogg").write_bytes(b"OggS" + b"0" * 64)
+        (folder / "readme.txt").write_text("not music", encoding="utf-8")
+        self.assertEqual(music.resolve_custom_track("final", folder), owen)  # mp3 beats ogg
+        self.assertEqual(music.track_source("final", cache, folder), owen)
+        # the built-in synthesized WAV is not rendered when a custom file exists
+        self.assertFalse(music.track_path("final", cache).exists())
+        # per-stage keys match their aliases, other keys stay on the builtin
+        remilia = folder / "remilia.wav"
+        remilia.write_bytes(b"RIFF" + b"0" * 64)
+        self.assertEqual(music.resolve_custom_track("stage3", folder), remilia)
+        self.assertIsNone(music.resolve_custom_track("stage1", folder))
+        builtin = music.track_source("title", cache, folder)
+        self.assertEqual(builtin, music.track_path("title", cache))
+        self.assertTrue(builtin.exists())
+        with self.assertRaises(KeyError):
+            music.resolve_custom_track("nope", folder)
+        # a missing folder is simply ignored
+        self.assertIsNone(music.resolve_custom_track("final", base / "missing"))
+
+    def test_audio_loop_plays_custom_music_file(self) -> None:
+        from game.music import Audio
+        base = tmp_save("custom-audio")
+        folder = base / "music"
+        folder.mkdir(parents=True)
+        song = folder / "un_owen_was_her.mp3"
+        song.write_bytes(b"ID3" + b"1" * 128)
+        log = base / "played.txt"
+        player = base / "fake-player.sh"
+        player.write_text(f'#!/bin/sh\necho "$@" >> {log}\nsleep 0.2\n', encoding="utf-8")
+        player.chmod(0o755)
+        audio = Audio(player=str(player), cache_dir=base / "cache", music_dir=folder)
+        audio.play_music("final")
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline and not log.exists():
+            time.sleep(0.02)
+        text = log.read_text(encoding="utf-8") if log.exists() else ""
+        audio.shutdown()
+        self.assertIn(str(song), text)
+        self.assertEqual(audio.current_track, "final")
+
     def test_silent_audio_mode(self) -> None:
         from game.music import Audio
         a = Audio(music=False, sfx=False, player="/bin/true", cache_dir=tmp_save("cache"))
@@ -1311,6 +1361,9 @@ class TestCharactersAndSkills(unittest.TestCase):
                 p.parse_args(["--lang", "pt"])
         upd = p.parse_args(["--update"])
         self.assertTrue(upd.update and not upd.check_update)
+        md = p.parse_args(["--music-dir", "/tmp/my-music"])
+        self.assertEqual(md.music_dir, "/tmp/my-music")
+        self.assertIsNone(p.parse_args([]).music_dir)
         chk = p.parse_args(["--check-update"])
         self.assertTrue(chk.check_update and not chk.update)
 

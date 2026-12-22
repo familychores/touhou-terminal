@@ -29,7 +29,7 @@ from .i18n import (
 from .play import PlaySession, STEP
 from .stages import ENDING_LINES, STAGES
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 MIN_COLS, MIN_ROWS = 80, 26
 REC_COLS, REC_ROWS = 120, 40
 RENDER_FPS = 30.0
@@ -1286,6 +1286,7 @@ def build_parser(lang: str | None = None) -> argparse.ArgumentParser:
     p.add_argument("--skill", choices=list(SKILL_ORDER), default=None, help=t("cli.skill", code))
     p.add_argument("--no-music", action="store_true", help=t("cli.no_music", code))
     p.add_argument("--no-sfx", action="store_true", help=t("cli.no_sfx", code))
+    p.add_argument("--music-dir", metavar="PATH", help=t("cli.music_dir", code))
     p.add_argument("--reset-save", action="store_true", help=t("cli.reset_save", code))
     p.add_argument("--save-file", metavar="PATH", help=t("cli.save_file", code))
     p.add_argument("--seed", type=int, help=t("cli.seed", code))
@@ -1322,7 +1323,8 @@ def main(argv: list[str] | None = None) -> int:
     from .music import Audio
     audio = None
     if not args.no_music or not args.no_sfx:
-        audio = Audio(music=not args.no_music, sfx=not args.no_sfx)
+        audio = Audio(music=not args.no_music, sfx=not args.no_sfx,
+                      music_dir=Path(args.music_dir).expanduser() if args.music_dir else None)
 
     term = Terminal()
     app = App(save_path=save_path, start_stage=args.stage, seed=args.seed, audio=audio,
