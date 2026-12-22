@@ -54,9 +54,21 @@ Command-line options:
 | `--save-file PATH` | use a different save file |
 | `--seed N` | fixed random seed |
 | `--version` | print the version |
+| `--check-update` | check GitHub for a newer version and exit |
+| `--update` | update the game to the latest version and exit |
 | `-h`, `--help` | show help |
 
 If stdin/stdout is not a terminal, the game exits with a clear message and code 2.
+
+### Updating
+
+```bash
+python3 touhou.py --check-update   # is there a newer version?
+python3 touhou.py --update         # fast-forward to the latest version
+python3 touhou.py                  # launch the updated game
+```
+
+`--update` runs `git fetch` + `git merge --ff-only` on your clone, so it never overwrites local edits: if tracked files have uncommitted changes, it stops and tells you to commit or stash them first. Copies downloaded as a ZIP (without `.git`) can't self-update — the command prints the `git clone` line to make a fresh checkout. Re-run `--update` any time a new version ships.
 
 ## Controls
 
@@ -132,10 +144,11 @@ Each stage starts with streaming, sweeping and hovering fairies, a mid-boss and 
 | `game/i18n.py` | English, 中文 and Русский strings, language helpers |
 | `game/soundtrack.py` | original melodies and sound-effect definitions (13 tracks, 21 SFX) |
 | `game/music.py` | pure-Python chiptune synth, WAV cache and audio playback |
+| `game/updater.py` | self-update via git (`--check-update`, `--update`) with localized messages |
 | `tools/bot.py` | heuristic bot for clearability checks and demos |
 | `tools/capture.py` | render any scene to PNG (via SVG and `rsvg-convert`) |
 | `tools/make_gif.py` | build `docs/demo.gif` from bot-played frames |
-| `tests/test_game.py` | 88 `unittest` tests |
+| `tests/test_game.py` | 92 `unittest` tests |
 
 ## Tests
 
@@ -145,7 +158,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-The suite covers the font and sprites, rendering and ANSI diffing, wide-character text, localization parity across all three languages, character and skill rules, bullet physics and patterns, collisions, grazing, bombs, skills, boss phases, saves, menu navigation, the real process via pty in every language, bot clearability of all six stages and rendering of all 13 music tracks.
+The suite covers the font and sprites, rendering and ANSI diffing, wide-character text, localization parity across all three languages, character and skill rules, bullet physics and patterns, collisions, grazing, bombs, skills, boss phases, saves, menu navigation, the self-updater against a temporary git remote, the real process via pty in every language, bot clearability of all six stages and rendering of all 13 music tracks.
 
 ## Screenshots and demo
 
@@ -221,9 +234,21 @@ python3 touhou.py
 | `--save-file PATH` | использовать другой файл сохранения |
 | `--seed N` | фиксированный seed случайности |
 | `--version` | показать версию |
+| `--check-update` | проверить на GitHub, есть ли новая версия, и выйти |
+| `--update` | обновить игру до последней версии и выйти |
 | `-h`, `--help` | справка |
 
 Если stdin/stdout — не терминал, игра завершится с понятным сообщением и кодом 2.
+
+### Обновление
+
+```bash
+python3 touhou.py --check-update   # есть ли новая версия?
+python3 touhou.py --update         # обновиться до последней версии
+python3 touhou.py                  # запустить обновлённую игру
+```
+
+`--update` выполняет `git fetch` + `git merge --ff-only` для твоего клона и никогда не затирает локальные правки: если в отслеживаемых файлах есть незакоммиченные изменения, команда остановится и попросит закоммитить или спрятать их. Копии, скачанные ZIP-архивом (без `.git`), обновиться сами не могут — команда выведет строку `git clone` для свежего клона. Запускай `--update` каждый раз, когда выходит новая версия.
 
 ### Управление
 
@@ -299,10 +324,11 @@ python3 touhou.py
 | `game/i18n.py` | строки на английском, 中文 и русском, языковые помощники |
 | `game/soundtrack.py` | оригинальные мелодии и определения звуков (13 треков, 21 SFX) |
 | `game/music.py` | чиптюн-синтезатор на чистом Python, WAV-кэш и воспроизведение |
+| `game/updater.py` | самообновление через git (`--check-update`, `--update`) с локализованными сообщениями |
 | `tools/bot.py` | эвристический бот для проверки проходимости и демо |
 | `tools/capture.py` | снимок любой сцены в PNG (через SVG и `rsvg-convert`) |
 | `tools/make_gif.py` | сборка `docs/demo.gif` из кадров, сыгранных ботом |
-| `tests/test_game.py` | 88 тестов на `unittest` |
+| `tests/test_game.py` | 92 теста на `unittest` |
 
 ### Тесты
 
@@ -312,7 +338,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-Тесты покрывают шрифт и спрайты, рендер и ANSI-дифф, широкие символы, совпадение всех строк локализации, правила героинь и навыков, физику пуль и паттерны, столкновения, graze, бомбы, навыки, фазы боссов, сохранения, навигацию по меню, запуск настоящего процесса через pty на всех трёх языках, прохождение всех шести стадий ботом и рендер всех 13 музыкальных треков.
+Тесты покрывают шрифт и спрайты, рендер и ANSI-дифф, широкие символы, совпадение всех строк локализации, правила героинь и навыков, физику пуль и паттерны, столкновения, graze, бомбы, навыки, фазы боссов, сохранения, навигацию по меню, самообновление на временном git-репозитории, запуск настоящего процесса через pty на всех трёх языках, прохождение всех шести стадий ботом и рендер всех 13 музыкальных треков.
 
 ### Скриншоты и демо
 
@@ -388,9 +414,21 @@ python3 touhou.py
 | `--save-file PATH` | 使用其他存档文件 |
 | `--seed N` | 固定随机种子 |
 | `--version` | 显示版本号 |
+| `--check-update` | 检查 GitHub 上是否有新版本并退出 |
+| `--update` | 将游戏更新到最新版本并退出 |
 | `-h`, `--help` | 显示帮助 |
 
 如果 stdin/stdout 不是终端，游戏会给出明确提示并以退出码 2 结束。
+
+### 更新
+
+```bash
+python3 touhou.py --check-update   # 是否有新版本？
+python3 touhou.py --update         # 快进更新到最新版本
+python3 touhou.py                  # 启动更新后的游戏
+```
+
+`--update` 会对你的克隆执行 `git fetch` + `git merge --ff-only`，因此绝不会覆盖本地修改：如果已跟踪的文件有未提交的更改，命令会停下并提示你先提交或暂存。通过 ZIP 下载的副本（没有 `.git`）无法自动更新——命令会打印 `git clone` 以便重新克隆。每次发布新版本后重新运行 `--update` 即可。
 
 ### 操作
 
@@ -466,10 +504,11 @@ python3 touhou.py
 | `game/i18n.py` | 英文、中文与俄文字符串及语言辅助函数 |
 | `game/soundtrack.py` | 原创旋律与音效定义（13 首乐曲、21 个音效） |
 | `game/music.py` | 纯 Python 芯片音乐合成器、WAV 缓存与音频播放 |
+| `game/updater.py` | 通过 git 自动更新（`--check-update`、`--update`），提示信息已本地化 |
 | `tools/bot.py` | 用于可通关性检查与演示的启发式机器人 |
 | `tools/capture.py` | 将任意场景渲染为 PNG（通过 SVG 与 `rsvg-convert`） |
 | `tools/make_gif.py` | 将机器人游玩画面合成为 `docs/demo.gif` |
-| `tests/test_game.py` | 88 个 `unittest` 测试 |
+| `tests/test_game.py` | 92 个 `unittest` 测试 |
 
 ### 测试
 
@@ -479,7 +518,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-测试覆盖字体与像素图、渲染与 ANSI 差分、宽字符文本、三种语言字符串的一致性、角色与技能规则、子弹物理与弹幕、碰撞、擦弹、炸弹、技能、Boss 阶段、存档、菜单导航、三种语言下通过 pty 启动真实进程、机器人通关全部六个关卡，以及全部 13 首乐曲的渲染。
+测试覆盖字体与像素图、渲染与 ANSI 差分、宽字符文本、三种语言字符串的一致性、角色与技能规则、子弹物理与弹幕、碰撞、擦弹、炸弹、技能、Boss 阶段、存档、菜单导航、在临时 git 仓库上测试自动更新、三种语言下通过 pty 启动真实进程、机器人通关全部六个关卡，以及全部 13 首乐曲的渲染。
 
 ### 截图与演示
 

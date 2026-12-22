@@ -385,9 +385,12 @@
             <tr><td><code>--save-file PATH</code></td><td data-i18n="cli.save_file">use a custom save file</td></tr>
             <tr><td><code>--seed N</code></td><td data-i18n="cli.seed">fixed random seed</td></tr>
             <tr><td><code>--version</code></td><td data-i18n="cli.version">show the version</td></tr>
+            <tr><td><code>--check-update</code></td><td data-i18n="cli.check_update">check GitHub for a newer version and exit</td></tr>
+            <tr><td><code>--update</code></td><td data-i18n="cli.update">update the game to the latest version and exit</td></tr>
           </tbody>
         </table>
         <p class="muted" data-i18n="cli.saved">Scores, language, mute state, heroine and skill are stored in <code>~/.config/touhou-terminal/save.json</code>.</p>
+        <p class="muted" data-i18n="cli.update_note">Updating a git clone: <code>python3 touhou.py --update</code> fast-forwards to the latest version and never overwrites local edits.</p>
       </div>
     </div>
   </div>
@@ -419,7 +422,7 @@
       </article>
       <article class="card">
         <h3 data-i18n="u6.t">Bot, screenshots &amp; tests</h3>
-        <p data-i18n="u6.b"><code>tools/bot.py</code> proves all six stages are clearable. <code>tools/capture.py</code> and <code>tools/make_gif.py</code> build PNGs and GIFs from real engine frames. <code>python3 -m unittest discover -s tests</code> runs 88 tests.</p>
+        <p data-i18n="u6.b"><code>tools/bot.py</code> proves all six stages are clearable. <code>tools/capture.py</code> and <code>tools/make_gif.py</code> build PNGs and GIFs from real engine frames. <code>python3 -m unittest discover -s tests</code> runs 92 tests, including the self-updater.</p>
       </article>
     </div>
   </div>
@@ -467,7 +470,7 @@
 
 <footer class="footer">
   <div class="wrap">
-    <p class="footer__logo"><span class="logo-pink">TOUHOU</span> <span class="logo-cyan">TERMINAL</span> <span class="muted">v2.0.0</span></p>
+    <p class="footer__logo"><span class="logo-pink">TOUHOU</span> <span class="logo-cyan">TERMINAL</span> <span class="muted">v2.1.0</span></p>
     <p data-i18n="footer.tagline">A fan game inspired by Touhou Project. Touhou Project belongs to ZUN / Team Shanghai Alice. This project is non-commercial and not affiliated with the rights holders.</p>
     <p class="footer__links">
       <a href="https://github.com/familychores/touhou-terminal" rel="noopener" data-i18n="footer.src">Source on GitHub</a>
@@ -638,6 +641,9 @@
       "cli.save_file": "свой файл сохранения",
       "cli.seed": "фиксированный seed случайности",
       "cli.version": "показать версию",
+      "cli.check_update": "проверить на GitHub, есть ли новая версия, и выйти",
+      "cli.update": "обновить игру до последней версии и выйти",
+      "cli.update_note": "Обновление git-клона: <code>python3 touhou.py --update</code> перематывает его на последнюю версию и не трогает локальные правки.",
       "cli.saved": "Рекорды, язык, звук, героиня и умение хранятся в <code>~/.config/touhou-terminal/save.json</code>.",
 
       "under.title": "Как это устроено",
@@ -652,7 +658,7 @@
       "u5.t": "Чиптюн и звук",
       "u5.b": "<code>game/music.py</code> синтезирует квадратные, треугольные и шумовые волны в WAV-кэш и передаёт их внешнему плееру. <code>game/soundtrack.py</code> хранит 13 оригинальных треков, <code>game/i18n.py</code> — строки на английском, китайском и русском.",
       "u6.t": "Бот, скриншоты и тесты",
-      "u6.b": "<code>tools/bot.py</code> проверяет проходимость всех шести стадий. <code>tools/capture.py</code> и <code>tools/make_gif.py</code> собирают PNG и GIF из настоящих кадров движка. <code>python3 -m unittest discover -s tests</code> — 88 тестов.",
+      "u6.b": "<code>tools/bot.py</code> проверяет проходимость всех шести стадий. <code>tools/capture.py</code> и <code>tools/make_gif.py</code> собирают PNG и GIF из настоящих кадров движка. <code>python3 -m unittest discover -s tests</code> — 92 теста, включая самообновление.",
 
       "faq.title": "Вопросы и ответы",
       "q1": "Почему картинка выглядит как пиксель-арт, если это терминал?",
@@ -817,6 +823,9 @@
       "cli.save_file": "使用自定义存档文件",
       "cli.seed": "固定随机种子",
       "cli.version": "显示版本号",
+      "cli.check_update": "检查 GitHub 上是否有新版本并退出",
+      "cli.update": "将游戏更新到最新版本并退出",
+      "cli.update_note": "更新 git 克隆：<code>python3 touhou.py --update</code> 会快进到最新版本，且不会覆盖本地修改。",
       "cli.saved": "最高分、语言、静音状态、主角与技能保存在 <code>~/.config/touhou-terminal/save.json</code>。",
 
       "under.title": "实现原理",
@@ -831,7 +840,7 @@
       "u5.t": "芯片音乐与音效",
       "u5.b": "<code>game/music.py</code> 用方波、三角波与噪声合成 WAV 缓存并交给外部播放器；<code>game/soundtrack.py</code> 收录 13 首原创曲目，<code>game/i18n.py</code> 保存英、中、俄三语文案。",
       "u6.t": "机器人、截图与测试",
-      "u6.b": "<code>tools/bot.py</code> 验证六个关卡均可通关。<code>tools/capture.py</code> 与 <code>tools/make_gif.py</code> 用引擎真实画面生成 PNG 与 GIF。<code>python3 -m unittest discover -s tests</code> 共 88 项测试。",
+      "u6.b": "<code>tools/bot.py</code> 验证六个关卡均可通关。<code>tools/capture.py</code> 与 <code>tools/make_gif.py</code> 用引擎真实画面生成 PNG 与 GIF。<code>python3 -m unittest discover -s tests</code> 共 92 项测试，包括自动更新。",
 
       "faq.title": "常见问题",
       "q1": "终端里的画面为什么看起来像像素画？",

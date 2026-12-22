@@ -1309,6 +1309,108 @@ class TestCharactersAndSkills(unittest.TestCase):
                 p.parse_args(["--skill", "nuke"])
             with self.assertRaises(SystemExit):
                 p.parse_args(["--lang", "pt"])
+        upd = p.parse_args(["--update"])
+        self.assertTrue(upd.update and not upd.check_update)
+        chk = p.parse_args(["--check-update"])
+        self.assertTrue(chk.check_update and not chk.update)
+
+
+# ==========================================================================
+# Self-update (python3 touhou.py --update / --check-update)
+# ==========================================================================
+@unittest.skipUnless(shutil.which("git"), "git is not installed")
+class TestUpdater(unittest.TestCase):
+    def setUp(self) -> None:
+        self.base = Path(tempfile.mkdtemp(prefix="touhou-upd-"))
+        self.addCleanup(shutil.rmtree, self.base, ignore_errors=True)
+        self.remote = self.base / "remote.git"
+        self.src = self.base / "src"
+        self.work = self.base / "work"
+
+    @staticmethod
+    def _git(cwd: Path, *args: str) -> None:
+        subprocess.run(["git", "-C", str(cwd), *args], check=True,
+                       capture_output=True, text=True)
+
+    @staticmethod
+    def _write_version(repo: Path, version: str) -> None:
+        (repo / "game").mkdir(exist_ok=True)
+        (repo / "game" / "app.py").write_text(f'VERSION = "{version}"\n', encoding="utf-8")
+
+    def _make_repos(self) -> None:
+        self.remote.mkdir()
+        self._git(self.base, "init", "--bare", "-b", "main", str(self.remote))
+        self.src.mkdir()
+        self._git(self.src, "init", "-b", "main")
+        self._git(self.src, "config", "user.email", "test@example.com")
+        self._git(self.src, "config", "user.name", "Test")
+        self._write_version(self.src, "2.0.0")
+        self._git(self.src, "add", "-A")
+        self._git(self.src, "commit", "-m", "v2.0.0")
+        self._git(self.src, "remote", "add", "origin", str(self.remote))
+        self._git(self.src, "push", "-u", "origin", "main")
+        self._git(self.base, "clone", str(self.remote), str(self.work))
+
+    def _push_new_version(self, version: str) -> None:
+        self._write_version(self.src, version)
+        self._git(self.src, "add", "-A")
+        self._git(self.src, "commit", "-m", f"v{version}")
+        self._git(self.src, "push", "origin", "main")
+
+    def test_parse_version(self) -> None:
+        from game import updater
+        self.assertEqual(updater.parse_version('VERSION = "2.1.0"\n'), "2.1.0")
+        self.assertEqual(updater.parse_version("no version here"), "?")
+
+    def test_check_then_update_fast_forwards(self) -> None:
+        import io
+        from game import updater
+        self._make_repos()
+        self._push_new_version("2.1.0")
+        out, err = io.StringIO(), io.StringIO()
+        rc = updater.run(check=True, lang="en", current_version="2.0.0",
+                         root=self.work, out=out, err=err)
+        self.assertEqual(rc, updater.EXIT_AVAILABLE)
+        self.assertIn("2.1.0", out.getvalue())
+        self.assertIn("--update", out.getvalue())
+        # nothing was changed by the check
+        self.assertIn('VERSION = "2.0.0"', (self.work / "game" / "app.py").read_text())
+        out, err = io.StringIO(), io.StringIO()
+        rc = updater.run(lang="en", current_version="2.0.0", root=self.work, out=out, err=err)
+        self.assertEqual(rc, updater.EXIT_OK)
+        self.assertIn("2.1.0", out.getvalue())
+        self.assertIn('VERSION = "2.1.0"', (self.work / "game" / "app.py").read_text())
+        out, err = io.StringIO(), io.StringIO()
+        rc = updater.run(check=True, lang="ru", current_version="2.1.0",
+                         root=self.work, out=out, err=err)
+        self.assertEqual(rc, updater.EXIT_OK)
+        self.assertIn("последняя версия", out.getvalue())
+
+    def test_dirty_worktree_is_not_overwritten(self) -> None:
+        import io
+        from game import updater
+        self._make_repos()
+        self._push_new_version("2.1.0")
+        local = self.work / "game" / "app.py"
+        local.write_text('VERSION = "2.0.0"\n# my local edit\n', encoding="utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        rc = updater.run(lang="en", current_version="2.0.0", root=self.work, out=out, err=err)
+        self.assertEqual(rc, updater.EXIT_ERROR)
+        self.assertIn("uncommitted", err.getvalue())
+        self.assertIn("# my local edit", local.read_text())
+
+    def test_non_git_copy_reports_clone_instructions(self) -> None:
+        import io
+        from game import updater
+        plain = self.base / "zip-copy"
+        (plain / "game").mkdir(parents=True)
+        (plain / "game" / "app.py").write_text('VERSION = "2.0.0"\n', encoding="utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        rc = updater.run(check=True, lang="ru", current_version="2.0.0",
+                         root=plain, out=out, err=err)
+        self.assertEqual(rc, updater.EXIT_ERROR)
+        self.assertIn("git clone", err.getvalue())
+        self.assertIn(updater.REPO_URL, err.getvalue())
 
 
 # ==========================================================================

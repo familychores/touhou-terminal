@@ -29,7 +29,7 @@ from .i18n import (
 from .play import PlaySession, STEP
 from .stages import ENDING_LINES, STAGES
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 MIN_COLS, MIN_ROWS = 80, 26
 REC_COLS, REC_ROWS = 120, 40
 RENDER_FPS = 30.0
@@ -1289,6 +1289,8 @@ def build_parser(lang: str | None = None) -> argparse.ArgumentParser:
     p.add_argument("--reset-save", action="store_true", help=t("cli.reset_save", code))
     p.add_argument("--save-file", metavar="PATH", help=t("cli.save_file", code))
     p.add_argument("--seed", type=int, help=t("cli.seed", code))
+    p.add_argument("--update", action="store_true", help=t("cli.update", code))
+    p.add_argument("--check-update", action="store_true", help=t("cli.check_update", code))
     return p
 
 
@@ -1301,6 +1303,10 @@ def main(argv: list[str] | None = None) -> int:
         lang = normalize_lang(args.lang)
     else:
         lang = normalize_lang(load_save(save_path).get("lang", i18n.DEFAULT_LANG))
+    if args.update or args.check_update:
+        from . import updater
+        return updater.run(check=args.check_update and not args.update, lang=lang,
+                           current_version=VERSION)
     if args.reset_save:
         try:
             save_path.unlink()
