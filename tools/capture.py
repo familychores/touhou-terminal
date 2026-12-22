@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from game.app import App, MODE_PLAY, MODE_PAUSE, MODE_RESULTS, MODE_GAMEOVER, MODE_SELECT, MODE_INTRO, MODE_HOWTO, MODE_ENDING  # noqa: E402
+from game.app import App, MODE_PLAY, MODE_PAUSE, MODE_RESULTS, MODE_GAMEOVER, MODE_SELECT, MODE_INTRO, MODE_HOWTO, MODE_ENDING, MODE_CHAR  # noqa: E402
 from game.play import STEP  # noqa: E402
 
 FONT = "Noto Sans Mono, DejaVu Sans Mono, Liberation Mono, monospace"
@@ -129,14 +129,19 @@ def advance_play(app: App, seconds: float, god: bool = True, keys_each=None) -> 
         app.update(STEP, keys_each(i) if keys_each else [])
 
 
-def make_app(cols: int = 120, rows: int = 40, stage: int | None = None, save_path: str | None = None) -> App:
+def make_app(cols: int = 120, rows: int = 40, stage: int | None = None, save_path: str | None = None,
+             lang: str = "en", character: str | None = None, skill: str | None = None) -> App:
     if save_path is None:
         save_path = str(Path(tempfile.gettempdir()) / "touhou-capture-save.json")
-    return App(cols=cols, rows=rows, save_path=Path(save_path), seed=42, start_stage=stage)
+    return App(cols=cols, rows=rows, save_path=Path(save_path), seed=42, start_stage=stage,
+               lang=lang, character=character, skill=skill)
 
 
-def capture_scene(scene: str, stage: int = 1, seconds: float = 10.0, cols: int = 120, rows: int = 40):
-    app = make_app(cols, rows, save_path=str(Path(tempfile.gettempdir()) / "touhou-capture-save.json"))
+def capture_scene(scene: str, stage: int = 1, seconds: float = 10.0, cols: int = 120,
+                  rows: int = 40, lang: str = "en", character: str | None = None,
+                  skill: str | None = None):
+    app = make_app(cols, rows, save_path=str(Path(tempfile.gettempdir()) / "touhou-capture-save.json"),
+                   lang=lang, character=character, skill=skill)
     if scene == "title":
         advance(app, 1.2)
     elif scene == "howto":
@@ -148,6 +153,13 @@ def capture_scene(scene: str, stage: int = 1, seconds: float = 10.0, cols: int =
         app.update(STEP, ["down"])
         app.update(STEP, ["enter"])
         advance(app, 0.5)
+    elif scene == "char":
+        app.idx = 0
+        app.update(STEP, ["enter"])  # Start Game -> character & skill select
+        advance(app, 0.5)
+        # the protagonist and skill passed to capture_scene are already selected
+        app.char_col = 0
+        advance(app, 0.3)
     elif scene == "intro":
         app.start_stage(stage)
         advance(app, 1.2)
@@ -177,12 +189,12 @@ def capture_scene(scene: str, stage: int = 1, seconds: float = 10.0, cols: int =
             app.set_mode(MODE_GAMEOVER)
             advance(app, 0.4)
         elif scene == "ending":
-            app.stage = 3
-            app.summary = {"stage": 3, "score": 99_000_000}
+            app.stage = 6
+            app.summary = {"stage": 6, "score": 99_000_000}
             app.start_ending()
             advance(app, 13.2)
     elif scene == "ending_final":
-        app.stage = 3
+        app.stage = 6
         app.start_ending()
         advance(app, 13.2)
     return app
@@ -196,8 +208,12 @@ if __name__ == "__main__":
     ap.add_argument("-o", "--out", default="docs/shot.png")
     ap.add_argument("--cols", type=int, default=120)
     ap.add_argument("--rows", type=int, default=40)
+    ap.add_argument("--lang", default="en")
+    ap.add_argument("--character", default=None)
+    ap.add_argument("--skill", default=None)
     args = ap.parse_args()
-    app = capture_scene(args.scene, args.stage, args.seconds, args.cols, args.rows)
+    app = capture_scene(args.scene, args.stage, args.seconds, args.cols, args.rows,
+                        lang=args.lang, character=args.character, skill=args.skill)
     scr = app.render()
     svg = screen_to_svg_fast(scr)
     svg_to_png(svg, args.out)

@@ -6,14 +6,16 @@ import random
 from dataclasses import dataclass, field
 from typing import Callable
 
-from . import core
+from . import core, i18n
 from .background import Background, THEMES
+from .chars import CHARACTERS, SKILLS, char_bomb, char_name, skill_name
 from .core import (
     ACCENTS, BG, BORDER, CYAN, DIM, FAINT, GOLD, GREEN, ORANGE, PANEL, PANEL_HI, PINK,
     PURPLE, RED, REIMU, SPRITES, STAR, STAR_EMPTY, TEXT, WHITE, HEART, HEART_EMPTY,
     draw_pixel_text, hx, lerp, scale,
 )
-from .engine import normalize_keys
+from .engine import clip_width, dwidth, normalize_keys, wrap_text
+from .i18n import phase_text, stage_text, t
 from .patterns import (
     PALETTES, TAU, Bullet, aim_angle, draw_bullet, fan, ring, spawn_bullet,
 )
@@ -31,26 +33,11 @@ SHOT_LEVELS: dict[int, list[tuple[float, float]]] = {
     4: [(-3.7, -0.07), (-1.25, 0.0), (1.25, 0.0), (3.7, 0.07)],
 }
 
-
-def wrap_text(s: str, width: int) -> list[str]:
-    if width <= 0:
-        return [s]
-    lines: list[str] = []
-    cur = ""
-    for word in s.split():
-        if not cur:
-            cur = word
-        elif len(cur) + 1 + len(word) <= width:
-            cur += " " + word
-        else:
-            lines.append(cur)
-            cur = word
-        while len(cur) > width:
-            lines.append(cur[:width])
-            cur = cur[width:]
-    if cur:
-        lines.append(cur)
-    return lines or [""]
+CHAR_COLORS: dict[str, int] = {
+    "reimu": RED,
+    "marisa": GOLD,
+    "sakuya": CYAN,
+}
 
 
 def _col(c: str) -> int:
@@ -125,6 +112,13 @@ class Shot:
     damage: float = 1.0
     dead: bool = False
     age: float = 0.0
+    kind: str = "ofuda"
+    color: int = RED
+    homing: bool = False
+    pierce: int = 0
+    r: float = 0.0
+    life: float = 0.0  # 0 = unlimited
+    hit_ids: set = field(default_factory=set)
 
 
 @dataclass
@@ -159,10 +153,28 @@ class Particle:
 # Play session
 # --------------------------------------------------------------------------
 class PlaySession:
-    def __init__(self, stage: Stage, W: int, H: int, best_score: int = 0, seed: int | None = None) -> None:
+    def __init__(self, stage: Stage, W: int, H: int, best_score: int = 0, seed: int | None = None,
+                 character: str = "reimu", skill: str = "orb", audio=None) -> None:
         self.stage = stage
         self.W, self.H = W, H
         self.best_score = best_score
+        self.lang = i18n.get_lang()
+        self.audio = audio
+        if character not in CHARACTERS:
+            character = "reimu"
+        if skill not in SKILLS:
+            skill = "orb"
+        self.character_key = character
+        self.character = CHARACTERS[character]
+        self.skill_key = skill
+        self.skill = SKILLS[skill]
+        self.skill_cd = 0.0
+        self.skill_max = float(self.skill["cooldown"])
+        self.slow_t = 0.0
+        self.skill_flash = 0.0
+        self.skills_used = 0
+        self.shot_color = CHAR_COLORS.get(character, RED)
+
         self.rng = random.Random(stage.id * 7919 + 13 if seed is None else seed)
         self.theme = THEMES[stage.theme]
         self.bg = Background(W, H, self.theme, seed=100 + stage.id)
@@ -189,7 +201,7 @@ class PlaySession:
 
         self.events, self.boss_spec = stage.build()
         self.events.sort(key=lambda e: e[0])
-        self.events = [(float(t), fn) for t, fn in self.events]
+        self.events = [(float(t_), fn) for t_, fn in self.events]
         self.ev_i = 0
 
         self.boss: Enemy | None = None
@@ -207,6 +219,26 @@ class PlaySession:
         self.focus_toggle_preview = 0.0
         self.dialog_chars = 0.0
         self.paused_once = False
+
+    # ------------------------------------------------------------ localization
+    def _t(self, key: str, **kw) -> str:
+        return t(key, self.lang, **kw)
+
+    def _st(self, field_name: str, **kw) -> str:
+        return stage_text(self.stage, field_name, lang=self.lang, **kw)
+
+    def phase_label(self, phase: BossPhase, index: int) -> str:
+        """Spell Cards keep their English names; non-spell phases localize."""
+        if phase.spell:
+            return phase.name
+        return t(f"stage.{self.stage.key}.phase.{index}", self.lang)
+
+    def play_sfx(self, name: str) -> None:
+        if self.audio is not None:
+            try:
+                self.audio.sfx(name)
+            except Exception:
+                pass
 
     # ------------------------------------------------------------------ bounds
     def set_bounds(self, W: int, H: int) -> None:
@@ -237,7 +269,7 @@ class PlaySession:
     # ------------------------------------------------------------- entity spawn
     def spawn_fairy(self, sprite_key: str, x: float, y: float, hp: float, path, shoot=None,
                     score: int = 500, drops: tuple[str, ...] = (), r: float = 3.0,
-                    phase: str = "in", name: str = "Фея") -> Enemy:
+                    phase: str = "in", name: str = "Fairy") -> Enemy:
         e = Enemy(
             x=x, y=y, sprite=SPRITES[sprite_key], hp=hp, max_hp=hp, score=score,
             drops=tuple(drops), path=path, shoot=shoot, phase=phase, r=r,
@@ -255,7 +287,7 @@ class PlaySession:
             max_hp0=hp,
         )
         self.enemies.append(e)
-        self.set_banner("midboss", name, "Мини-босс", "gold", 2.0)
+        self.set_banner("midboss", name, self._t("banner.midboss_sub"), "gold", 2.0)
         return e
 
     def start_boss(self, spec: BossSpec) -> None:
@@ -268,7 +300,7 @@ class PlaySession:
         )
         self.boss = boss
         self.enemies.append(boss)
-        self.set_banner("boss", spec.name, spec.title, spec.color, 2.2)
+        self.set_banner("boss", self._st("boss_name"), self._st("boss_title"), spec.color, 2.2)
         self.boss_clear_pending = False
 
     def set_banner(self, kind: str, title: str, sub: str = "", color: str = "ice", dur: float = 2.0) -> None:
@@ -305,9 +337,11 @@ class PlaySession:
         boss.phase_no_miss = True
         if phase.spell:
             self.spells_seen += 1
-            self.set_banner("spell", phase.name, "SPELL CARD", _phase_color(phase, spec), 2.3)
+            self.set_banner("spell", phase.name, self._t("hud.spellcard"), _phase_color(phase, spec), 2.3)
+            self.play_sfx("spell_start")
         else:
-            self.set_banner("phase", phase.name, "АТАКА", _phase_color(phase, spec), 1.7)
+            self.set_banner("phase", self.phase_label(phase, i), self._t("hud.attack"), _phase_color(phase, spec), 1.7)
+            self.play_sfx("phase_start")
 
     # ---------------------------------------------------------------- effects
     def explode(self, x: float, y: float, color: int, n: int = 14, speed: float = 46.0,
@@ -386,13 +420,17 @@ class PlaySession:
                 del self.held[k]
 
         if self.state == "play":
+            self.skill_cd = max(0.0, self.skill_cd - dt)
+            self.skill_flash = max(0.0, self.skill_flash - dt * 2.8)
             self._handle_action_keys(keys)
             self._update_timeline()
             self._update_player(dt)
-            self._update_boss(dt)
-            self._update_enemies(dt)
+            slow = 0.25 if self.slow_t > 0 else 1.0
+            self.slow_t = max(0.0, self.slow_t - dt)
+            self._update_boss(dt * slow)
+            self._update_enemies(dt * slow)
             self._update_shots(dt)
-            self._update_bullets(dt)
+            self._update_bullets(dt, slow)
             self._update_items(dt)
             self._update_particles(dt)
             self._update_bomb(dt)
@@ -411,7 +449,7 @@ class PlaySession:
                 self.banner = None
         for tst in self.toasts:
             tst["t"] += dt
-        self.toasts = [t for t in self.toasts if t["t"] < t["dur"]]
+        self.toasts = [tst for tst in self.toasts if tst["t"] < tst["dur"]]
         self.shake = max(0.0, self.shake - dt * 3.0)
         self.red_flash = max(0.0, self.red_flash - dt * 2.6)
 
@@ -426,6 +464,8 @@ class PlaySession:
             self.focus_toggle_preview = 0.25
         if "x" in keys or "b" in keys:
             self.use_bomb()
+        if "c" in keys:
+            self.use_skill()
 
     def _dialog_duration(self) -> float:
         return 3.4
@@ -456,6 +496,7 @@ class PlaySession:
                 else:
                     self.state = "game_over"
                     self.state_t = 0.0
+                    self.play_sfx("gameover")
             return
 
         boss_dialog = self.boss is not None and self.boss.state in ("dialog", "entering")
@@ -473,9 +514,10 @@ class PlaySession:
             # fire
             p.fire_t -= dt
             if p.fire_t <= 0:
-                p.fire_t += 0.085
+                period = self.character["shot_period"]
+                p.fire_t += period
                 if p.fire_t < 0:
-                    p.fire_t = 0.085
+                    p.fire_t = period
                 self._fire_shots()
 
         # collisions with bullets
@@ -498,11 +540,14 @@ class PlaySession:
     def _fire_shots(self) -> None:
         p = self.player
         lvl = max(1, min(4, int(p.power + 1e-6)))
+        ch = self.character
         speed = 128.0
-        for ox, ang in SHOT_LEVELS[lvl]:
+        kind = ch["shot_kind"]
+        for ox, ang, dmg in ch["levels"][lvl]:
             self.shots.append(Shot(
                 x=p.x + ox, y=p.y - 8.0,
-                vx=math.sin(ang) * speed, vy=-math.cos(ang) * speed, damage=1.0,
+                vx=math.sin(ang) * speed, vy=-math.cos(ang) * speed,
+                damage=dmg, kind=kind, color=self.shot_color,
             ))
 
     def _player_hit(self) -> None:
@@ -523,37 +568,111 @@ class PlaySession:
             if math.hypot(b.x - p.x, b.y - p.y) < 26:
                 b.arm = 1  # marker
         self.bullets = [b for b in self.bullets if not getattr(b, "arm", 0)]
-        self.add_toast("ПОПАДАНИЕ!", RED, 1.6)
+        self.play_sfx("player_hit")
+        self.add_toast(self._t("toast.hit"), RED, 1.6)
 
     def use_bomb(self) -> None:
         p = self.player
+        ch = self.character
         if self.state != "play" or p.dead or self.bomb_t > 0 or p.bombs <= 0:
             return
         p.bombs -= 1
         self.bombs_used += 1
-        self.bomb_t = 2.3
+        self.bomb_t = float(ch["bomb_time"])
         self.bomb_fx = 1.0
-        p.invuln = max(p.invuln, 2.6)
+        p.invuln = max(p.invuln, float(ch["bomb_invuln"]))
         if self.boss is not None and self.boss.state == "active":
             self.boss.phase_no_miss = False
         self.cancel_bullets(to_items=True)
         self.shake = 0.8
+        bomb_boss = float(ch["bomb_boss"])
+        bomb_enemy = float(ch["bomb_enemy"])
         for e in self.enemies:
             if e.boss:
                 if e.state == "active" and not e.invulnerable:
-                    e.hp -= 55.0
+                    e.hp -= bomb_boss
                     e.hit_flash = 0.4
             elif not e.invulnerable and not e.leaving:
-                e.hp -= 45.0
+                e.hp -= bomb_enemy
                 e.hit_flash = 0.3
-        self.explode(p.x, p.y, PINK, n=42, ring_r=34, speed=86, life=0.9)
-        self.add_toast("БОМБА!", PINK, 1.6)
+        self.play_sfx("bomb")
+        self.explode(p.x, p.y, self.shot_color, n=42, ring_r=34, speed=86, life=0.9)
+        self.add_toast(self._t("toast.bomb"), PINK, 1.6)
 
     def _update_bomb(self, dt: float) -> None:
         if self.bomb_t > 0:
             self.bomb_t -= dt
         if self.bomb_fx > 0:
             self.bomb_fx = max(0.0, self.bomb_fx - dt / 0.95)
+
+    # --- skills ------------------------------------------------------------
+    def use_skill(self) -> None:
+        p = self.player
+        if self.state != "play" or p.dead:
+            return
+        key = self.skill_key
+        if self.skill_cd > 0:
+            self.add_toast(self._t("toast.skill_cd", left=self.skill_cd), DIM, 1.2)
+            return
+        boss = self.boss
+        if boss is not None and boss.state in ("entering", "dialog"):
+            return
+        self.skill_cd = float(self.skill["cooldown"])
+        self.skills_used += 1
+        self.skill_flash = 1.0
+        col = self.shot_color
+        self.play_sfx(self.skill["sfx"])
+        self.add_toast(skill_name(key, self.lang), col, 1.2)
+
+        if key == "orb":
+            for i in range(6):
+                a = -math.pi / 2 + (i - 2.5) * 0.30
+                sp = 92.0
+                self.shots.append(Shot(
+                    p.x, p.y - 6.0, math.cos(a) * sp, math.sin(a) * sp,
+                    damage=2.2, kind="orb", color=PINK, homing=True, life=2.8, r=1.2,
+                ))
+        elif key == "spark":
+            self.shots.append(Shot(
+                p.x, p.y - 10.0, 0.0, -260.0,
+                damage=9.0, kind="spark", color=col, pierce=999, r=5.0, life=1.4,
+            ))
+            self.shake = max(self.shake, 0.3)
+        elif key == "timestop":
+            self.slow_t = float(self.skill.get("duration", 2.5))
+            self.shake = max(self.shake, 0.35)
+            self.explode(p.x, p.y, CYAN, n=18, ring_r=40, speed=60, life=0.6)
+        elif key == "slash":
+            radius = 38.0
+            r2 = radius * radius
+            kept: list[Bullet] = []
+            cleared = 0
+            for b in self.bullets:
+                if (b.x - p.x) ** 2 + (b.y - p.y) ** 2 <= r2:
+                    cleared += 1
+                    if len(self.particles) < 400:
+                        self.particles.append(Particle(
+                            "spark", b.x, b.y, self.rng.uniform(-10, 10), self.rng.uniform(-10, 10),
+                            life=0.26, max_life=0.26, color=lerp(b.palette()[1], WHITE, 0.4), size=1,
+                        ))
+                else:
+                    kept.append(b)
+            self.bullets = kept
+            self.score += cleared * 20
+            for e in self.enemies:
+                if e.leaving or e.invulnerable or e.dead:
+                    continue
+                if (e.x - p.x) ** 2 + (e.y - p.y) ** 2 > (radius + e.r) ** 2:
+                    continue
+                if e.boss:
+                    if e.state != "active":
+                        continue
+                    e.hp -= min(14.0, max(0.0, e.hp))
+                else:
+                    e.hp -= 14.0
+                e.hit_flash = 0.3
+            self.explode(p.x, p.y, col, n=36, ring_r=radius, speed=82, life=0.6)
+            self.shake = max(self.shake, 0.6)
 
     # --- enemies -----------------------------------------------------------
     def _update_enemies(self, dt: float) -> None:
@@ -588,11 +707,13 @@ class PlaySession:
         if e.is_midboss:
             self.explode(e.x, e.y, col, n=42, ring_r=34, speed=76, life=0.9)
             self.cancel_bullets(to_items=True)
-            self.add_toast(f"Мини-босс повержен!  +{e.score}", GOLD, 2.6)
+            self.play_sfx("midboss_die")
+            self.add_toast(self._t("toast.midboss_down", score=e.score), GOLD, 2.6)
             self.shake = 0.7
         else:
             self.explode(e.x, e.y, col, n=10, ring_r=9, speed=36)
             self.score += 100
+            self.play_sfx("enemy_die")
         for kind in e.drops:
             self.spawn_item(e.x, e.y, kind)
 
@@ -615,7 +736,7 @@ class PlaySession:
             if boss.boss_t >= spec.entrance_time:
                 boss.state = "dialog"
                 boss.boss_t = 0.0
-                self.set_banner("dialog", spec.name, spec.title, spec.color, 3.4)
+                self.set_banner("dialog", self._st("boss_name"), self._st("boss_title"), spec.color, 3.4)
         elif st == "dialog":
             boss.boss_t += dt
             boss.y = self.H * 0.2 + math.sin(boss.boss_t * 1.8) * 1.2
@@ -643,7 +764,6 @@ class PlaySession:
             if self.boss_drop_t <= 0:
                 self.boss_drop_t = 0.13
                 ox, oy = self.rng.uniform(-8, 8), self.rng.uniform(-8, 8)
-                col = PALETTES.get("white", (WHITE, WHITE, WHITE, WHITE))[1]
                 self.explode(boss.x + ox, boss.y + oy, _col(spec.color), n=10, ring_r=10, speed=36, life=0.5)
                 self.particles.append(Particle("ring", boss.x + ox, boss.y + oy, life=0.35, max_life=0.35, color=WHITE, r0=1, r1=13))
             if boss.boss_t >= 1.9:
@@ -654,7 +774,7 @@ class PlaySession:
             if boss.clear_t >= 3.2 and self.state == "play":
                 self.state = "stage_clear"
                 self.state_t = 0.0
-                self.clear_line = spec.clear_line
+                self.clear_line = self._st("clear_line")
 
     def _move_boss(self, boss: Enemy, dt: float) -> None:
         spec = self.boss_spec
@@ -682,23 +802,28 @@ class PlaySession:
         if phase.spell and defeated and boss.phase_no_miss:
             self.captured += 1
             self.score += phase.bonus
-            self.add_toast(f"Spell Card взята!  +{phase.bonus}", GOLD, 3.0)
+            self.play_sfx("spell_capture")
+            self.add_toast(self._t("toast.spell_captured", bonus=phase.bonus), GOLD, 3.0)
         elif phase.spell and defeated:
-            self.add_toast("Spell Card провалена", DIM, 2.2)
+            self.play_sfx("spell_fail")
+            self.add_toast(self._t("toast.spell_failed"), DIM, 2.2)
         elif phase.spell:
-            self.add_toast("Spell Card провалена: время вышло", DIM, 2.4)
+            self.play_sfx("spell_fail")
+            self.add_toast(self._t("toast.spell_timeout"), DIM, 2.4)
         is_last = boss.phase_no >= len(spec.phases) - 1
         if is_last:
             # Whether beaten or timed out, the last phase ends the boss fight:
             # a timeout lets the boss retreat without the defeat bonus.
             if not defeated:
-                self.add_toast("Время вышло — босс отступает", DIM, 3.0)
+                self.play_sfx("timeout")
+                self.add_toast(self._t("toast.boss_timeout"), DIM, 3.0)
             boss.state = "dying"
             boss.boss_t = 0.0
             boss.invulnerable = True
             boss.hp = 0
             self.boss_drop_t = 0.2
             self.shake = 1.0
+            self.slow_t = 0.0
         else:
             boss.state = "phase_end"
             boss.boss_t = 0.0
@@ -713,7 +838,9 @@ class PlaySession:
         self.shake = 1.0
         clear_bonus = 20000 + self.stage.id * 10000
         self.score += clear_bonus
-        self.add_toast(f"Стадия пройдена!  +{clear_bonus}", GOLD, 3.4)
+        self.play_sfx("boss_die")
+        self.play_sfx("stage_clear")
+        self.add_toast(self._t("toast.stage_clear", bonus=clear_bonus), GOLD, 3.4)
         for i in range(spec.drop_count):
             kind = "power" if i % 2 == 0 else "point"
             self.spawn_item(boss.x + self.rng.uniform(-8, 8), boss.y + self.rng.uniform(-6, 6), kind)
@@ -721,8 +848,8 @@ class PlaySession:
         boss.clear_t = 0.0
         boss.boss_t = 0.0
         boss.invulnerable = True
-        self.clear_line = spec.clear_line
-        self.set_banner("clear", spec.name, spec.clear_line, spec.color, 3.2)
+        self.clear_line = self._st("clear_line")
+        self.set_banner("clear", self._st("boss_name"), self.clear_line, spec.color, 3.2)
 
     def _update_boss_dead(self, dt: float) -> None:
         boss = self.boss
@@ -732,6 +859,7 @@ class PlaySession:
             if boss.clear_t >= 3.2 and self.state == "play":
                 self.state = "stage_clear"
                 self.state_t = 0.0
+                self.play_sfx("stage_clear")
 
     def _check_game_state(self) -> None:
         pass
@@ -741,9 +869,29 @@ class PlaySession:
         alive: list[Shot] = []
         for s in self.shots:
             s.age += dt
+            if s.life > 0 and s.age >= s.life:
+                continue
+            if s.homing:
+                target: Enemy | None = None
+                best = 1e18
+                for e in self.enemies:
+                    if e.leaving or e.invulnerable or e.dead:
+                        continue
+                    if e.boss and e.state != "active":
+                        continue
+                    d2 = (e.x - s.x) ** 2 + (e.y - s.y) ** 2
+                    if d2 < best:
+                        best, target = d2, e
+                if target is not None:
+                    dx, dy = target.x - s.x, target.y - s.y
+                    d = math.hypot(dx, dy) or 1.0
+                    sp = 150.0
+                    k = min(1.0, dt * 6.5)
+                    s.vx += (dx / d * sp - s.vx) * k
+                    s.vy += (dy / d * sp - s.vy) * k
             s.x += s.vx * dt
             s.y += s.vy * dt
-            if s.y < -8 or s.x < -6 or s.x > self.W + 6:
+            if s.y < -10 or s.y > self.H + 10 or s.x < -8 or s.x > self.W + 8:
                 continue
             hit = False
             for e in self.enemies:
@@ -751,8 +899,11 @@ class PlaySession:
                     continue
                 if e.boss and e.state != "active":
                     continue
+                if id(e) in s.hit_ids:
+                    continue
                 dx, dy = e.x - s.x, e.y - s.y
-                if dx * dx + dy * dy <= e.r * e.r:
+                rr = e.r + s.r
+                if dx * dx + dy * dy <= rr * rr:
                     was_boss = e.boss
                     if was_boss:
                         # limit damage so one bullet cannot skip multiple phases
@@ -763,7 +914,14 @@ class PlaySession:
                     e.hit_flash = 0.13
                     if not was_boss:
                         self.score += 10
-                    self.spark(s.x, s.y, _col(self.boss_spec.color) if e.boss and self.boss_spec else PINK, n=1, speed=18)
+                    c = s.color if not was_boss else (
+                        _col(self.boss_spec.color) if self.boss_spec else PINK
+                    )
+                    self.spark(s.x, s.y, c, n=1, speed=18)
+                    if s.pierce > 0:
+                        s.hit_ids.add(id(e))
+                        s.pierce -= 1
+                        continue
                     hit = True
                     break
             if not hit:
@@ -771,11 +929,11 @@ class PlaySession:
         self.shots = alive
 
     # --- bullets -----------------------------------------------------------
-    def _update_bullets(self, dt: float) -> None:
+    def _update_bullets(self, dt: float, slow: float = 1.0) -> None:
         W, H = self.W, self.H
         alive: list[Bullet] = []
         for b in self.bullets:
-            b.update(dt)
+            b.update(dt * slow)
             if b.x < -7 or b.x > W + 7 or b.y < -7 or b.y > H + 7:
                 continue
             alive.append(b)
@@ -818,10 +976,14 @@ class PlaySession:
             p.power = min(4.0, p.power + 0.34)
             self.score += 100
             if int(p.power + 1e-6) > before:
-                self.add_toast(f"Сила {int(p.power)}!", GOLD, 1.6)
+                self.play_sfx("power")
+                self.add_toast(self._t("toast.power", power=int(p.power + 1e-6)), GOLD, 1.6)
                 self.explode(p.x, p.y, GOLD, n=8, ring_r=10, speed=30)
+            else:
+                self.play_sfx("item")
         else:
             self.score += 500 + self.stage.id * 250
+            self.play_sfx("item")
         self.spark(it.x, it.y, GOLD if it.kind == "power" else PINK, n=2, speed=18)
         it.dead = True
 
@@ -881,9 +1043,19 @@ class PlaySession:
         # bomb shockwave
         if self.bomb_fx > 0:
             r = (1.0 - self.bomb_fx) * (W * 0.85)
-            col = PINK if self.bomb_fx > 0.5 else CYAN
+            col = self.shot_color if self.bomb_fx > 0.5 else CYAN
             scr.circle(self.player.x + ox, self.player.y + oy, r, col, alpha=0.55 * self.bomb_fx, soft=5.0)
             scr.circle(self.player.x + ox, self.player.y + oy, r * 0.72, WHITE, alpha=0.3 * self.bomb_fx, soft=3.0)
+
+        # skill flash / time stop tint
+        if self.slow_t > 0:
+            k = min(1.0, self.slow_t * 2.0)
+            scr.fill_rect_blend(0, 0, W, H, CYAN, 0.06 * k)
+            scr.circle(self.player.x + ox, self.player.y + oy, 20.0 + 2.0 * math.sin(self.time * 9.0), CYAN,
+                       alpha=0.18 * k, soft=10.0)
+        elif self.skill_flash > 0:
+            scr.circle(self.player.x + ox, self.player.y + oy, 14.0 + 18.0 * (1.0 - self.skill_flash), self.shot_color,
+                       alpha=0.20 * self.skill_flash, soft=8.0)
 
         # red damage vignette
         if self.red_flash > 0:
@@ -952,6 +1124,46 @@ class PlaySession:
 
     def _draw_shot(self, scr, s: Shot, ox: int, oy: int) -> None:
         x, y = int(round(s.x)) + ox, int(round(s.y)) + oy
+        c = s.color
+        kind = s.kind
+        if kind == "spark":
+            # piercing laser: bright vertical beam
+            for dy in range(-8, 4):
+                scr.add(x, y + dy, c, 0.55 if dy < -2 else 0.32)
+            scr.set(x, y, WHITE)
+            scr.set(x, y - 1, WHITE)
+            scr.set(x, y - 2, lerp(c, WHITE, 0.75))
+            scr.set(x, y + 1, lerp(c, WHITE, 0.55))
+            scr.set(x + 1, y, lerp(c, WHITE, 0.45))
+            scr.set(x - 1, y, lerp(c, WHITE, 0.45))
+            return
+        if kind == "star":
+            scr.set(x, y, WHITE)
+            scr.set(x, y - 1, 0xFFF3B0)
+            scr.set(x + 1, y, c)
+            scr.set(x - 1, y, c)
+            scr.set(x, y + 1, c)
+            scr.set(x, y - 2, c)
+            scr.add(x, y - 3, c, 0.45)
+            scr.add(x, y + 2, c, 0.35)
+            return
+        if kind == "knife":
+            scr.set(x, y, WHITE)
+            scr.set(x, y - 1, 0xE8F6FF)
+            scr.set(x, y - 2, 0xBFE4FF)
+            scr.set(x, y + 1, c)
+            scr.set(x, y + 2, lerp(c, PANEL, 0.4))
+            scr.add(x, y - 3, c, 0.5)
+            return
+        if kind == "orb":
+            scr.set(x, y, WHITE)
+            scr.set(x + 1, y, 0xFFC2CF)
+            scr.set(x - 1, y, 0xFFC2CF)
+            scr.set(x, y - 1, 0xFF8FA8)
+            scr.set(x, y + 1, RED)
+            scr.add(x, y - 2, RED, 0.5)
+            scr.add(x, y + 2, RED, 0.35)
+            return
         # red-white ofuda-like shot
         scr.add(x, y - 3, RED, 0.5)
         scr.add(x, y + 3, RED, 0.35)
@@ -967,6 +1179,7 @@ class PlaySession:
         if p.dead:
             return
         px, py = p.x + ox, p.y + oy
+        col = self.shot_color
         blink = p.invuln > 0 and int(p.invuln * 18) % 2 == 0
         # options
         if p.power >= 2.0:
@@ -976,14 +1189,14 @@ class PlaySession:
                 ox2 = px + math.cos(a) * 9.0
                 oy2 = py - 2.0 + math.sin(a) * 2.8
                 ix, iy = int(round(ox2)), int(round(oy2))
-                scr.add(ix, iy, RED, 0.6)
+                scr.add(ix, iy, col, 0.6)
                 scr.set(ix, iy, WHITE)
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    scr.set(ix + dx, iy + dy, 0xFF6B86)
-                scr.add(ix + 1, iy + 1, RED, 0.5)
-                scr.add(ix - 1, iy + 1, RED, 0.5)
+                    scr.set(ix + dx, iy + dy, lerp(col, WHITE, 0.4))
+                scr.add(ix + 1, iy + 1, col, 0.5)
+                scr.add(ix - 1, iy + 1, col, 0.5)
         if not blink:
-            REIMU.draw(scr, px - 5, py - 7, flash=p.hit_flash)
+            self.character["sprite"].draw(scr, px - 5, py - 7, flash=p.hit_flash)
         # hitbox marker + focus ring
         hx_, hy_ = int(round(px)), int(round(py))
         if p.focus:
@@ -1030,10 +1243,10 @@ class PlaySession:
         for tst in self.toasts[:3]:
             a = min(1.0, tst["t"] / 0.15, (tst["dur"] - tst["t"]) / 0.35)
             txt = tst["text"]
-            w = min(W - 2, len(txt) + 4)
+            w = min(W - 3, dwidth(txt) + 4)
             scr.fill_rect(1, ty * 2, w, 2, 0x080714)
             scr.fill_rect(1, ty * 2, 1, 2, scale(tst["color"], 0.3 + 0.7 * a))
-            scr.text(2, ty, txt[: w - 3], tst["color"], 0x080714)
+            scr.text(2, ty, clip_width(txt, max(1, w - 3)), tst["color"], 0x080714)
             ty += 1
 
         boss = self.boss
@@ -1042,18 +1255,17 @@ class PlaySession:
             spec = self.boss_spec
             accent = _col(spec.color)
             bw = W - 4
-            lines = wrap_text(spec.line, bw - 4)
+            bname = self._st("boss_name")
+            btitle = self._st("boss_title")
+            lines = wrap_text(self._st("boss_line"), max(4, bw - 4))
             bh = len(lines) + 3
             by = R - bh - 1
             self._draw_box_px(scr, 2, by, bw, bh, 0x090817, accent)
-            scr.text(4, by + 1, spec.name, accent, 0x090817)
-            scr.text_right(2 + bw - 2, by + 1, spec.title, DIM, 0x090817)
+            scr.text(4, by + 1, clip_width(bname, bw - 6), accent, 0x090817)
+            scr.text_right(2 + bw - 2, by + 1, clip_width(btitle, max(1, bw - dwidth(bname) - 8)), DIM, 0x090817)
             for i, ln in enumerate(lines):
-                scr.text(4, by + 2 + i, ln, TEXT, 0x090817)
-            hint = "Enter / Z — продолжить"
-            if bh >= 4 and len(lines) + 3 > 4:
-                pass
-            scr.text(4, by + bh - 1, "", DIM, 0x090817)
+                scr.text(4, by + 2 + i, clip_width(ln, bw - 6), TEXT, 0x090817)
+            scr.text_right(2 + bw - 3, by + bh - 1, clip_width(self._t("dialog.hint"), bw - 8), DIM, 0x090817)
             return
 
         # banners
@@ -1072,22 +1284,22 @@ class PlaySession:
                 spec = self.boss_spec
                 accent = _col(spec.color) if spec else GOLD
                 bw = W - 4
-                lines = wrap_text(b["sub"], bw - 4)
+                lines = wrap_text(b["sub"], max(4, bw - 4))
                 bh = len(lines) + 3
                 by = R - bh - 1
                 self._draw_box_px(scr, 2, by, bw, bh, 0x090817, accent)
-                scr.text(4, by + 1, b["title"], accent, 0x090817)
-                scr.text_right(2 + bw - 2, by + 1, "ПОБЕДА", GOLD, 0x090817)
+                scr.text(4, by + 1, clip_width(b["title"], bw - 6), accent, 0x090817)
+                scr.text_right(2 + bw - 2, by + 1, self._t("banner.clear_sub"), GOLD, 0x090817)
                 for i, ln in enumerate(lines):
-                    scr.text(4, by + 2 + i, ln, TEXT, 0x090817)
+                    scr.text(4, by + 2 + i, clip_width(ln, bw - 6), TEXT, 0x090817)
 
     def _draw_center_banner(self, scr, b: dict, y: int = 2) -> None:
         W = self.W
         accent = _col(b["color"])
-        bw = min(W - 4, max(30, len(b["title"]) + 6, len(b["sub"]) + 8))
+        title, sub = b["title"], b["sub"]
+        bw = min(W - 4, max(30, dwidth(title) + 6, dwidth(sub) + 8))
         bw = min(bw, W - 2)
-        lines = wrap_text(b["title"], bw - 4)
-        sub = b["sub"]
+        lines = wrap_text(title, max(4, bw - 4))
         h = len(lines) + 2
         x = max(1, (W - bw) // 2)
         # fade in / out slightly with alpha on border colour
@@ -1096,11 +1308,12 @@ class PlaySession:
         bg = lerp(0x070612, 0x0B0A1C, max(0.0, k))
         self._draw_box_px(scr, x, y, bw, h, bg, accent)
         if sub:
-            scr.text(x + 3, y, f" {sub} ", GOLD if b["kind"] == "spell" else DIM, bg)
+            sub_line = f" {sub} "
+            scr.text(x + 3, y, clip_width(sub_line, max(1, bw - 6)), GOLD if b["kind"] == "spell" else DIM, bg)
         row = y + 1
         for ln in lines:
-            lx = x + max(2, (bw - len(ln)) // 2)
-            scr.text(lx, row, ln, lerp(accent, WHITE, 0.35), bg)
+            lx = x + max(2, (bw - dwidth(ln)) // 2)
+            scr.text(lx, row, clip_width(ln, bw - 4), lerp(accent, WHITE, 0.35), bg)
             row += 1
 
     # --- sidebar -------------------------------------------------------------
@@ -1124,22 +1337,33 @@ class PlaySession:
         scr.fill_rect(x0, 2, sw, 1, accent)
         scr.fill_rect(x0, 2, sw, 1, scale(accent, 0.25))
 
-        scr.text(x, 0, "TOUHOU TERMINAL"[:tw], accent, PANEL)
-        scr.text(x, 1, f"STAGE {stage.id}  {stage.title}"[:tw], TEXT, PANEL)
+        def put(row: int, text: str, col: int, right: bool = False) -> None:
+            if right:
+                scr.text_right(x + tw, row, clip_width(text, tw), col, PANEL)
+            else:
+                scr.text(x, row, clip_width(text, tw), col, PANEL)
+
+        put(0, "TOUHOU TERMINAL", accent)
+        if self.audio is not None and getattr(self.audio, "muted", False):
+            put(0, self._t("hud.muted"), RED, right=True)
+        put(1, f"STAGE {stage.id}  {self._st('title')}", TEXT)
 
         # score
-        scr.text(x, 3, "ОЧКИ", DIM, PANEL)
-        scr.text_right(x + tw, 3, f"{self.score:09d}", GOLD, PANEL)
-        scr.text(x, 4, "РЕКОРД", DIM, PANEL)
+        put(3, self._t("hud.score"), DIM)
+        put(3, f"{self.score:09d}", GOLD, right=True)
+        put(4, self._t("hud.hiscore"), DIM)
         hi = max(self.best_score, self.score)
-        scr.text_right(x + tw, 4, f"{hi:09d}", PINK, PANEL)
+        put(4, f"{hi:09d}", PINK, right=True)
 
         # hearts & bombs (pixel icons, 2 rows each)
         hy = 12
-        for i in range(max(3, p.lives)):
+        n_hearts = max(3, p.lives)
+        for i in range(n_hearts):
             spr = HEART if i < p.lives else HEART_EMPTY
             spr.draw(scr, x + i * 6, hy)
-        scr.text(x + max(3, p.lives) * 6 + 2, 6, f"x{p.lives}", TEXT, PANEL)
+        lx = x + n_hearts * 6 + 2
+        if lx + 3 <= x + tw:
+            scr.text(lx, 6, f"x{p.lives}", TEXT, PANEL)
         sy = hy + 4
         for i in range(3):
             spr = STAR if i < p.bombs else STAR_EMPTY
@@ -1148,8 +1372,8 @@ class PlaySession:
 
         # power
         row = 11
-        scr.text(x, row, "СИЛА", DIM, PANEL)
-        scr.text_right(x + tw, row, f"{p.power:.1f} / 4.0", GOLD if p.power >= 4.0 else TEXT, PANEL)
+        put(row, self._t("hud.power"), DIM)
+        put(row, f"{p.power:.1f} / 4.0", GOLD if p.power >= 4.0 else TEXT, right=True)
         bar_y = (row + 1) * 2
         scr.fill_rect(x, bar_y, tw, 2, 0x1B1838)
         fill_w = int(round(tw * min(1.0, p.power / 4.0)))
@@ -1160,10 +1384,24 @@ class PlaySession:
             scr.set(x + int(tw * i / 4), bar_y, 0x0D0B1F)
             scr.set(x + int(tw * i / 4), bar_y + 1, 0x0D0B1F)
         row += 2
-        scr.text(x, row, "ГРАЗ", DIM, PANEL)
-        scr.text_right(x + tw, row, f"{self.graze}", CYAN, PANEL)
+        put(row, self._t("hud.graze"), DIM)
+        put(row, f"{self.graze}", CYAN, right=True)
         row += 1
-        scr.text(x, row, "─" * tw, BORDER, PANEL)
+
+        # skill status
+        cd = self.skill_cd
+        ready = cd <= 0.0
+        put(row, self._t("hud.ctrl.skill"), DIM)
+        sk_state = self._t("hud.skill_ready") if ready else f"{cd:.1f} s"
+        put(row, sk_state, GOLD if ready else DIM, right=True)
+        bar_y = (row + 1) * 2
+        ratio = 1.0 if ready else max(0.0, min(1.0, 1.0 - cd / max(0.01, self.skill_max)))
+        scr.fill_rect(x, bar_y, tw, 1, 0x1B1838)
+        fw = int(round(tw * ratio))
+        if fw > 0:
+            scr.fill_rect(x, bar_y, fw, 1, (lerp(self.shot_color, WHITE, 0.35) if ready else scale(self.shot_color, 0.65)))
+        row += 2
+        put(row, "─" * tw, BORDER)
         row += 1
 
         # boss / midboss block
@@ -1173,20 +1411,22 @@ class PlaySession:
         if boss is not None and spec is not None:
             phase = spec.phases[boss.phase_no] if boss.phase_no >= 0 else None
             bcol = _col(spec.color)
+            bname = self._st("boss_name")
+            btitle = self._st("boss_title")
             if boss.state in ("active", "phase_end") and phase is not None:
                 pcol = _col(_phase_color(phase, spec))
-                label = "SPELL CARD" if phase.spell else "АТАКА"
+                label = self._t("hud.spellcard") if phase.spell else self._t("hud.attack")
                 tleft = max(0.0, phase.time_limit - boss.boss_t)
-                scr.text(x, row, "БОСС", DIM, PANEL)
-                scr.text_right(x + tw, row, f"{tleft:4.1f}", WHITE, PANEL)
+                put(row, self._t("hud.boss"), DIM)
+                put(row, f"{tleft:4.1f}", WHITE, right=True)
                 row += 1
-                scr.text(x, row, spec.name[:tw], bcol, PANEL)
+                put(row, bname, bcol)
                 row += 1
-                scr.text(x, row, spec.title[:tw], DIM, PANEL)
+                put(row, btitle, DIM)
                 row += 1
-                spell_lines = wrap_text(phase.name, tw)
-                for ln in spell_lines[:2]:
-                    scr.text(x, row, ln, pcol, PANEL)
+                plines = wrap_text(self.phase_label(phase, boss.phase_no), tw)
+                for ln in plines[:2]:
+                    put(row, ln, pcol)
                     row += 1
                 # hp bar
                 bar_y = row * 2
@@ -1201,32 +1441,32 @@ class PlaySession:
                     scr.set(x + int(tw * i / 10), bar_y + 1, 0x120A18)
                     scr.set(x + int(tw * i / 10), bar_y + 2, 0x120A18)
                 row += 2
-                scr.text(x, row, label, GOLD if phase.spell else DIM, PANEL)
+                put(row, label, GOLD if phase.spell else DIM)
                 if phase.spell and not boss.phase_no_miss:
-                    scr.text_right(x + tw, row, "провал", RED, PANEL)
+                    put(row, self._t("hud.spell_fail"), RED, right=True)
                 elif phase.spell:
-                    scr.text_right(x + tw, row, "взята?", GOLD, PANEL)
+                    put(row, self._t("hud.spell_ok"), GOLD, right=True)
                 row += 1
-            elif boss.state == "dead" or (boss.state == "dying"):
-                scr.text(x, row, "БОСС", DIM, PANEL)
+            elif boss.state in ("dead", "dying"):
+                put(row, self._t("hud.boss"), DIM)
                 row += 1
-                scr.text(x, row, spec.name[:tw], bcol, PANEL)
+                put(row, bname, bcol)
                 row += 1
-                scr.text(x, row, "Повержен!" if boss.state == "dead" else "...", GOLD, PANEL)
+                put(row, self._t("hud.boss_down") if boss.state == "dead" else "...", GOLD)
                 row += 1
             else:
-                scr.text(x, row, "БОСС", DIM, PANEL)
+                put(row, self._t("hud.boss"), DIM)
                 row += 1
-                scr.text(x, row, spec.name[:tw], bcol, PANEL)
+                put(row, bname, bcol)
                 row += 1
-                scr.text(x, row, spec.title[:tw], DIM, PANEL)
+                put(row, btitle, DIM)
                 row += 1
-                scr.text(x, row, "приближается..." if boss.state == "entering" else "диалог...", TEXT, PANEL)
+                put(row, self._t("hud.boss_approaching") if boss.state == "entering" else self._t("hud.boss_dialog"), TEXT)
                 row += 1
         elif mid is not None:
-            scr.text(x, row, "МИНИ-БОСС", DIM, PANEL)
+            put(row, self._t("hud.midboss"), DIM)
             row += 1
-            scr.text(x, row, mid.name[:tw], GOLD, PANEL)
+            put(row, self._st("midboss"), GOLD)
             row += 1
             bar_y = row * 2
             ratio = max(0.0, min(1.0, mid.hp / max(1.0, mid.max_hp)))
@@ -1236,47 +1476,48 @@ class PlaySession:
                 scr.fill_rect(x, bar_y, fw, 3, GOLD)
                 scr.fill_rect(x, bar_y, fw, 1, lerp(GOLD, WHITE, 0.5))
             row += 2
-            scr.text(x, row, "Мини-босс", DIM, PANEL)
-            row += 1
         else:
-            scr.text(x, row, "ВПЕРЕДИ", DIM, PANEL)
+            put(row, self._t("hud.ahead"), DIM)
             row += 1
-            scr.text(x, row, stage.boss_name[:tw], _col(stage.boss_color), PANEL)
+            put(row, self._st("boss_name"), _col(stage.boss_color))
             row += 1
-            scr.text(x, row, stage.boss_title[:tw], DIM, PANEL)
+            put(row, self._st("boss_title"), DIM)
             row += 1
-            for ln in wrap_text(stage.quote or "Лети вперёд и не дай себя задеть!", tw)[:3]:
-                scr.text(x, row, ln, FAINT, PANEL)
+            quote = self._st("quote") or self._t("hud.quote_default")
+            for ln in wrap_text(quote, tw)[:3]:
+                put(row, ln, FAINT)
                 row += 1
 
         # divider
-        if row < R - 5:
-            scr.text(x, row, "─" * tw, BORDER, PANEL)
+        if row < R - 7:
+            put(row, "─" * tw, BORDER)
             row += 1
 
         # decorative art area
         art_top = row + 1
-        art_bot = R - 5
+        art_bot = R - 6
         if art_bot - art_top >= 6 and tw >= 20:
             self._draw_sidebar_art(scr, x0, x, tw, art_top, art_bot, accent)
 
-        # controls footer
-        fy = R - 4
-        scr.text(x, fy - 1, "─" * tw, BORDER, PANEL) if fy - 1 > art_top else None
+        # controls footer (5 rows: move, focus, bomb, skill, pause)
+        fy = R - 5
         if tw >= 28:
-            scr.text(x, fy, "СТРЕЛКИ / WASD", TEXT, PANEL)
-            scr.text_right(x + tw, fy, "движение", DIM, PANEL)
-            scr.text(x, fy + 1, "Z / ПРОБЕЛ", TEXT, PANEL)
-            scr.text_right(x + tw, fy + 1, "фокус", CYAN if p.focus else DIM, PANEL)
-            scr.text(x, fy + 2, "X", TEXT, PANEL)
-            scr.text_right(x + tw, fy + 2, "бомба", DIM, PANEL)
-            scr.text(x, fy + 3, "P / ESC", TEXT, PANEL)
-            scr.text_right(x + tw, fy + 3, "пауза", DIM, PANEL)
+            put(fy, "WASD / ARROWS", TEXT)
+            put(fy, self._t("hud.ctrl.move"), DIM, right=True)
+            put(fy + 1, "Z / SPACE", TEXT)
+            put(fy + 1, self._t("hud.ctrl.focus"), CYAN if p.focus else DIM, right=True)
+            put(fy + 2, "X", TEXT)
+            put(fy + 2, self._t("hud.ctrl.bomb"), DIM, right=True)
+            put(fy + 3, "C", GOLD if ready else TEXT)
+            put(fy + 3, self._t("hud.ctrl.skill"), CYAN if ready else DIM, right=True)
+            put(fy + 4, "P / ESC", TEXT)
+            put(fy + 4, self._t("hud.ctrl.pause"), DIM, right=True)
         else:
-            scr.text(x, fy, "WASD — движ.", DIM, PANEL)
-            scr.text(x, fy + 1, "Z — фокус", CYAN if p.focus else DIM, PANEL)
-            scr.text(x, fy + 2, "X — бомба", DIM, PANEL)
-            scr.text(x, fy + 3, "P — пауза", DIM, PANEL)
+            put(fy, self._t("hud.ctrl.move_s"), TEXT)
+            put(fy + 1, self._t("hud.ctrl.focus_s"), CYAN if p.focus else DIM)
+            put(fy + 2, self._t("hud.ctrl.bomb_s"), DIM)
+            put(fy + 3, self._t("hud.ctrl.skill_s"), CYAN if ready else DIM)
+            put(fy + 4, self._t("hud.ctrl.pause_s"), DIM)
 
     def _draw_sidebar_art(self, scr, x0: int, x: int, tw: int, top: int, bot: int, accent: int) -> None:
         y0, y1 = top * 2, bot * 2
@@ -1311,14 +1552,17 @@ class PlaySession:
             big.draw_centered(scr, cx, cy + bob, flash=(0.0 if self.boss is None or self.boss.state != "dying" else 0.3 + 0.3 * math.sin(self.time * 40)))
         # caption under art
         if self.boss is not None and self.boss.state == "active":
-            cap = "SPELL CARD" if (self.boss_spec and self.boss_spec.phases[self.boss.phase_no].spell) else "NON-SPELL"
-            scr.text_center(bot - 1, f" ✦ {cap} ✦ "[:tw], scale(accent, 0.9), PANEL, tw, x)
+            cap = self._t("hud.spell_caption") if (
+                self.boss_spec and self.boss_spec.phases[self.boss.phase_no].spell
+            ) else self._t("hud.nonspell_caption")
+            cap_text = clip_width(f" * {cap} * ", tw)
+            scr.text_center(bot - 1, cap_text, scale(accent, 0.9), PANEL, tw, x)
 
     # ------------------------------------------------------------- summary
     def summary(self) -> dict:
         return {
             "stage": self.stage.id,
-            "title": self.stage.title,
+            "title": self._st("title"),
             "score": self.score,
             "graze": self.graze,
             "captured": self.captured,
@@ -1329,6 +1573,9 @@ class PlaySession:
             "lives": self.player.lives,
             "bombs_left": self.player.bombs,
             "power": self.player.power,
+            "character": self.character_key,
+            "skill": self.skill_key,
+            "skills": self.skills_used,
         }
 
 
@@ -1344,4 +1591,10 @@ def _phase_color(phase: BossPhase, spec: BossSpec) -> str:
         return "gold" if phase.spell else "green"
     if spec.color == "scarlet":
         return "scarlet" if phase.spell else "crimson"
+    if spec.color == "violet":
+        return "violet" if phase.spell else "purple"
+    if spec.color == "silver":
+        return "silver" if phase.spell else "cyan"
+    if spec.color == "crimson":
+        return "crimson" if phase.spell else "red"
     return spec.color

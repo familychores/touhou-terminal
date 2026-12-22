@@ -35,7 +35,7 @@ def main() -> int:
     ap.add_argument("--keep", action="store_true", help="keep the temporary PNG frames")
     args = ap.parse_args()
     if shutil.which("rsvg-convert") is None or shutil.which("ffmpeg") is None:
-        print("Нужны rsvg-convert и ffmpeg", file=sys.stderr)
+        print("rsvg-convert and ffmpeg are required", file=sys.stderr)
         return 1
 
     cols, rows = args.cols, args.rows
@@ -63,8 +63,9 @@ def main() -> int:
     cap.advance(app, 0.7)
     shoot(app)
 
-    # --- 3) opening waves played by the bot
-    app = App(cols=cols, rows=rows, save_path=save, seed=3)
+    # --- 3) opening waves played by the bot (Sakuya with Time Stop)
+    app = App(cols=cols, rows=rows, save_path=save, seed=3, lang="en",
+              character="sakuya", skill="timestop")
     app.start_stage(1, intro=False)
     bot = Bot(3)
     sess = app.session

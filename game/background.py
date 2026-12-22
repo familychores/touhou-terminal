@@ -81,6 +81,61 @@ SCARLET_THEME = Theme(
     particle_count=44,
 )
 
+VOILE_THEME = Theme(
+    key="voile",
+    sky=[(0.0, hx("#080314")), (0.4, hx("#1B0B3A")), (0.74, hx("#3A1A72")), (1.0, hx("#6B2FA0"))],
+    moon_color=hx("#F0E4FF"),
+    moon_halo=hx("#A66BFF"),
+    moon_x=0.34,
+    moon_y=0.2,
+    moon_r=0.15,
+    accent=hx("#B08CFF"),
+    accent2=hx("#FFB86B"),
+    cloud_color=hx("#B48CFF"),
+    cloud_alpha=0.05,
+    particle_kinds=["star", "firefly", "petal"],
+    particle_colors=[hx("#D6C2FF"), hx("#FFD166"), hx("#FF9BD0"), hx("#8FE8FF")],
+    particle_count=46,
+    craters=False,
+)
+
+CLOCK_THEME = Theme(
+    key="clock",
+    sky=[(0.0, hx("#030A18")), (0.4, hx("#0C2440")), (0.74, hx("#1E4A6A")), (1.0, hx("#5A8FB0"))],
+    moon_color=hx("#F2F8FF"),
+    moon_halo=hx("#8FD0FF"),
+    moon_x=0.62,
+    moon_y=0.2,
+    moon_r=0.17,
+    accent=hx("#9FD8FF"),
+    accent2=hx("#D6E4FF"),
+    cloud_color=hx("#A8D8FF"),
+    cloud_alpha=0.05,
+    particle_kinds=["snow", "star"],
+    particle_colors=[hx("#FFFFFF"), hx("#CFE6FF"), hx("#9FD8FF")],
+    particle_count=40,
+    craters=False,
+)
+
+EXTRA_THEME = Theme(
+    key="extra",
+    sky=[(0.0, hx("#0A0206")), (0.4, hx("#28040E")), (0.72, hx("#5A0A1E")), (1.0, hx("#8A1226"))],
+    moon_color=hx("#FFE0E4"),
+    moon_halo=hx("#FF2040"),
+    moon_x=0.5,
+    moon_y=0.22,
+    moon_r=0.21,
+    accent=hx("#FF3D5A"),
+    accent2=hx("#FFD166"),
+    cloud_color=hx("#FF4D6D"),
+    cloud_alpha=0.05,
+    particle_kinds=["ember", "petal", "star"],
+    particle_colors=[hx("#FF4D5E"), hx("#FFD166"), hx("#9BE8FF"), hx("#FF9BD0")],
+    particle_count=50,
+    craters=True,
+    vignette=0.5,
+)
+
 TITLE_THEME = Theme(
     key="title",
     sky=[(0.0, hx("#05030F")), (0.45, hx("#150A2E")), (0.78, hx("#3A1240")), (1.0, hx("#701C3C"))],
@@ -100,7 +155,11 @@ TITLE_THEME = Theme(
     vignette=0.55,
 )
 
-THEMES = {"ice": ICE_THEME, "garden": GARDEN_THEME, "scarlet": SCARLET_THEME, "title": TITLE_THEME}
+THEMES = {
+    "ice": ICE_THEME, "garden": GARDEN_THEME, "scarlet": SCARLET_THEME,
+    "voile": VOILE_THEME, "clock": CLOCK_THEME, "extra": EXTRA_THEME,
+    "title": TITLE_THEME,
+}
 
 
 class Background:

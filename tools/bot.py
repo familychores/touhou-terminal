@@ -128,14 +128,36 @@ class Bot:
         if p.bombs > 0 and sess.bomb_t <= 0 and lethal and best_cost > 21.0:
             keys = [k for k in keys if k not in ("left", "right", "up", "down")]
             keys.append("x")
+        # use the equipped skill whenever it is ready and useful
+        if getattr(sess, "skill_cd", 1.0) <= 0.0:
+            skill = getattr(sess, "skill_key", "")
+            boss_active = boss is not None and boss.state == "active"
+            foes = boss_active or any(not e.leaving and e.phase != "out" for e in sess.enemies)
+            if skill == "slash":
+                usable = any(
+                    not b.gentle and (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < 36.0 ** 2
+                    for b in sess.bullets
+                )
+            elif skill == "timestop":
+                usable = len(sess.bullets) >= 18 or boss_active
+            else:
+                usable = foes
+            if usable and "c" not in keys:
+                keys.append("c")
         self.ticks += 1
         return keys
 
 
 def run_stage(stage_id: int = 1, max_seconds: float = 240.0, seed: int = 1, verbose: bool = False,
-              cols: int = 120, rows: int = 40) -> dict:
+              cols: int = 120, rows: int = 40, character: str = "reimu",
+              skill: str = "orb", lang: str = "en") -> dict:
     from game.app import App, MODE_PLAY, MODE_RESULTS, MODE_GAMEOVER, STEP
-    app = App(cols=cols, rows=rows, save_path=Path("/tmp/touhou-bot-save.json"), seed=seed)
+    from game.chars import CHARACTERS, SKILLS
+    app = App(cols=cols, rows=rows, save_path=Path("/tmp/touhou-bot-save.json"), seed=seed, lang=lang)
+    if character in CHARACTERS:
+        app.character = character
+    if skill in SKILLS:
+        app.skill = skill
     app.start_stage(stage_id, intro=False)
     bot = Bot(seed)
     sess = app.session
@@ -168,6 +190,10 @@ if __name__ == "__main__":
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--max", type=float, default=240.0)
+    ap.add_argument("--character", default="reimu")
+    ap.add_argument("--skill", default="orb")
+    ap.add_argument("--lang", default="en")
     a = ap.parse_args()
-    res = run_stage(a.stage, a.max, a.seed, a.verbose)
+    res = run_stage(a.stage, a.max, a.seed, a.verbose, character=a.character,
+                    skill=a.skill, lang=a.lang)
     print(res)

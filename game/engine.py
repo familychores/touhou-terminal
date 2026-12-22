@@ -7,9 +7,148 @@ import shutil
 import sys
 import termios
 import tty
+import unicodedata
+from collections import deque
 from typing import Iterable
 
 from .core import BG, add, clamp, from_rgb, lerp, scale, to_rgb
+
+
+# --------------------------------------------------------------------------
+# Display-width aware text helpers (CJK glyphs occupy two terminal cells)
+# --------------------------------------------------------------------------
+def char_width(ch: str) -> int:
+    if unicodedata.combining(ch):
+        return 0
+    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+
+def dwidth(s: str) -> int:
+    """Width of *s* in terminal columns."""
+    return sum(char_width(c) for c in s)
+
+
+def clip_width(s: str, width: int) -> str:
+    """Truncate *s* so that it fits into *width* terminal columns."""
+    if width <= 0:
+        return ""
+    used = 0
+    out: list[str] = []
+    for ch in s:
+        w = char_width(ch)
+        if used + w > width:
+            break
+        out.append(ch)
+        used += w
+    return "".join(out)
+
+
+_NO_LINE_START = set("，。、；：？！）》」』】〉…ー”’·,.;:!?)]}»%")
+_NO_LINE_END = set("（《「『【〈“‘([{«")
+
+
+def _wrap_units(s: str, width: int) -> list[tuple[str, int, bool]]:
+    """Split text into layout units: words/wide glyphs, spaces and newlines."""
+    raw: list[tuple[str, int, bool]] = []
+    buf = ""
+    for ch in s:
+        if ch == "\n":
+            if buf:
+                raw.append((buf, dwidth(buf), False))
+                buf = ""
+            raw.append(("", 0, True))
+            continue
+        if ch == " ":
+            if buf:
+                raw.append((buf, dwidth(buf), False))
+                buf = ""
+            raw.append((" ", 1, True))
+            continue
+        if char_width(ch) == 2:
+            if buf:
+                raw.append((buf, dwidth(buf), False))
+                buf = ""
+            raw.append((ch, 2, False))
+            continue
+        buf += ch
+    if buf:
+        raw.append((buf, dwidth(buf), False))
+    # hard-split units that are wider than a whole line (long words)
+    units: list[tuple[str, int, bool]] = []
+    for text, w, is_space in raw:
+        if w <= width or len(text) <= 1:
+            units.append((text, w, is_space))
+            continue
+        chunk = ""
+        cw = 0
+        for ch in text:
+            cwid = char_width(ch)
+            if cw + cwid > width and chunk:
+                units.append((chunk, cw, False))
+                chunk, cw = "", 0
+            chunk += ch
+            cw += cwid
+        if chunk:
+            units.append((chunk, cw, False))
+    return units
+
+
+def wrap_text(s: str, width: int) -> list[str]:
+    """Wrap text to *width* terminal columns (word wrap for Latin, char wrap for CJK)."""
+    if width <= 0:
+        return [s]
+    units = _wrap_units(s, width)
+    q = deque(units)
+    lines: list[str] = []
+    while q:
+        while q and q[0][2]:
+            q.popleft()
+        if not q:
+            break
+        first = q.popleft()
+        line: list[tuple[str, int, bool]] = [first]
+        lw = first[1]
+        while q:
+            if q[0][2]:
+                # collapse a run of spaces to one and test the next unit
+                j = 0
+                while j < len(q) and q[j][2]:
+                    j += 1
+                if j >= len(q):
+                    q.clear()
+                    break
+                nxt = q[j]
+                if lw + 1 + nxt[1] > width:
+                    break
+                for _ in range(j):
+                    q.popleft()
+                line.append((" ", 1, True))
+                lw += 1
+                continue
+            nxt = q[0]
+            if lw + nxt[1] <= width:
+                line.append(nxt)
+                lw += nxt[1]
+                q.popleft()
+                continue
+            # the unit does not fit on this line
+            if nxt[0] in _NO_LINE_START and len(line) > 1:
+                while line and line[-1][2]:
+                    line.pop()
+                last = line.pop()
+                q.appendleft(last)  # re-flow it on the next line before nxt
+            break
+        # an opening bracket should not be left dangling at the end of a line
+        carry: list[tuple[str, int, bool]] = []
+        while len(line) > 1 and line[-1][0] in _NO_LINE_END:
+            carry.insert(0, line.pop())
+        for unit in reversed(carry):
+            q.appendleft(unit)
+        while line and line[-1][2]:
+            line.pop()
+        if line:
+            lines.append("".join(u[0] for u in line))
+    return lines or [""]
 
 
 class Screen:
@@ -124,30 +263,51 @@ class Screen:
             self.txt[y * self.cols + x] = (ch, fg, bg)
 
     def text(self, x: int, y: int, s: str, fg: int, bg: int | None = None, clip: bool = True) -> int:
-        """Draw a string on the text layer.  ``bg=None`` samples the lower pixel."""
+        """Draw a string on the text layer.  ``bg=None`` samples the lower pixel.
+
+        Double-width glyphs (CJK) occupy two cells: the second cell stores an
+        empty continuation marker with the same colours.  Returns the column
+        just after the last drawn cell.
+        """
         if not (0 <= y < self.rows):
             return x
-        for i, ch in enumerate(s):
-            cx = x + i
+        row = y * self.cols
+        cx = x
+        for ch in s:
+            w = char_width(ch)
+            if w == 0:
+                continue
             if cx < 0:
+                cx += w
                 continue
             if cx >= self.cols:
                 if clip:
                     break
+                cx += w
                 continue
             b = bg
             if b is None:
                 b = self.px[min(self.h - 1, y * 2 + 1)][cx]
-            self.txt[y * self.cols + cx] = (ch, fg, b)
-        return x + len(s)
+            if w == 2:
+                if cx + 1 >= self.cols:
+                    if clip:
+                        break
+                    cx += 2
+                    continue
+                self.txt[row + cx] = (ch, fg, b)
+                self.txt[row + cx + 1] = ("", fg, b)
+            else:
+                self.txt[row + cx] = (ch, fg, b)
+            cx += w
+        return cx
 
     def text_center(self, y: int, s: str, fg: int, bg: int | None = None, width: int | None = None, x0: int = 0) -> int:
         w = self.cols if width is None else width
-        x = x0 + max(0, (w - len(s)) // 2)
+        x = x0 + max(0, (w - dwidth(s)) // 2)
         return self.text(x, y, s, fg, bg)
 
     def text_right(self, x_right: int, y: int, s: str, fg: int, bg: int | None = None) -> int:
-        return self.text(x_right - len(s), y, s, fg, bg)
+        return self.text(x_right - dwidth(s), y, s, fg, bg)
 
     def box(self, x: int, y: int, w: int, h: int, fg: int, bg: int, style: int = 1) -> None:
         """Draw a single-line box using box-drawing characters on the text layer."""
@@ -207,7 +367,8 @@ class Screen:
                     r, g, b = to_rgb(bg)
                     parts.append(f"\x1b[48;2;{r};{g};{b}m")
                     cur_bg = bg
-                parts.append(ch)
+                if ch:
+                    parts.append(ch)  # "" marks the trailing cell of a wide glyph
         parts.append("\x1b[0m")
         return "".join(parts)
 
@@ -366,6 +527,7 @@ KEY_ALIASES = {
     "w": "up", "s": "down", "a": "left", "d": "right",
     "ц": "up", "ы": "down", "ф": "left", "в": "right",
     "я": "z", "ч": "x", "и": "b", "з": "p", "щ": "q",
+    "с": "c", "ь": "m", "д": "l",
 }
 
 

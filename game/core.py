@@ -270,6 +270,16 @@ _PLAYER_PAL = {
     "s": hx("#FFD8B5"),
 }
 REIMU = Sprite.from_art(PLAYER_ART, _PLAYER_PAL)
+# Marisa (black dress, blonde) and Sakuya (blue maid, silver hair): recolours
+# of the same back-view shrine-maiden silhouette.
+MARISA = REIMU.recolor({
+    _PLAYER_PAL["h"]: hx("#E8C45C"), _PLAYER_PAL["H"]: hx("#FFF0A8"),
+    _PLAYER_PAL["r"]: hx("#2A2238"), _PLAYER_PAL["R"]: hx("#6A5A8C"),
+})
+SAKUYA_PLAYER = REIMU.recolor({
+    _PLAYER_PAL["h"]: hx("#BFD0E8"), _PLAYER_PAL["H"]: hx("#F2F7FF"),
+    _PLAYER_PAL["r"]: hx("#3350C8"), _PLAYER_PAL["R"]: hx("#7F9BFF"),
+})
 
 # ---- Small fairy (palette-driven) ------------------------------------------
 _FAIRY_ART = [
@@ -392,6 +402,82 @@ _REMILIA_PAL = {
 REMILIA = Sprite.from_art(REMILIA_ART, _REMILIA_PAL)
 REMILIA_SHOT = hx("#FF4D6D")
 
+PATCHOULI_ART = [
+    ".....hhhh....",
+    "...hhHHHHhh..",
+    "..hHHppppHHh.",
+    "..hpppppppph.",
+    "..hpppPPppph.",
+    "..pphssssspp.",
+    "...phsssssp..",
+    "...ppssssspp.",
+    "..rppppppppr.",
+    ".rrvvvVvvvrr.",
+    ".rvvvVvvvVvvr",
+    ".rvvvvvvvvvvr",
+    "..rvvvgvvvvr.",
+    "..rvvvvvvvvr.",
+    "...rrr..rrr..",
+]
+_PATCHOULI_PAL = {
+    "h": hx("#5A3E9E"), "H": hx("#9A7BE8"),
+    "p": hx("#7A4FC8"), "P": hx("#C9A8FF"),
+    "s": hx("#FFE2CC"), "r": hx("#E86BB0"),
+    "v": hx("#4A2E8A"), "V": hx("#8A6BE0"), "g": hx("#FFD166"),
+}
+PATCHOULI = Sprite.from_art(PATCHOULI_ART, _PATCHOULI_PAL)
+PATCHOULI_SHOT = hx("#C49BFF")
+
+SAKUYA_ART = [
+    "....wwwww....",
+    "...wwhhhww...",
+    "..hHhhhhhHh..",
+    "..hhhhhhhhh..",
+    "..hhssssshh..",
+    "..hhssssshh..",
+    "...hsssssh...",
+    "...wwsssww...",
+    "..wbbbbbbbw..",
+    ".wbbrbbbbrbw.",
+    ".wbbBbbbbbBw.",
+    ".wbbbbbbbbbw.",
+    "..wbbbbbbbw..",
+    "...www.www...",
+    "...kk...kk...",
+]
+_SAKUYA_PAL = {
+    "h": hx("#C9D6EE"), "H": hx("#F2F7FF"), "w": hx("#F7F9FF"),
+    "b": hx("#3D5BD9"), "B": hx("#7B95FF"), "s": hx("#FFE2CC"),
+    "r": hx("#E23B57"), "k": hx("#2A3560"),
+}
+SAKUYA = Sprite.from_art(SAKUYA_ART, _SAKUYA_PAL)
+SAKUYA_SHOT = hx("#BFE4FF")
+
+FLANDRE_ART = [
+    "c...wwwww...c",
+    "cC..whhhw..Cc",
+    "cdc.hHhHh.cdc",
+    "cdchhhhhhhcdc",
+    ".dchssssshcd.",
+    "..chssssssc..",
+    "...hsssssh...",
+    "..rchssshcr..",
+    ".rrrrrrrrrrr.",
+    "drrRrrrrrRrrd",
+    ".rrRrrrrrRrr.",
+    "..rrrrrrrrr..",
+    "..wrrrrrrrw..",
+    "..w.wwwww.w..",
+    "....w...w....",
+]
+_FLANDRE_PAL = {
+    "h": hx("#FFE07A"), "H": hx("#FFF6C0"), "w": hx("#F7F2FF"),
+    "r": hx("#D9264A"), "R": hx("#FF6B86"), "s": hx("#FFE2CC"),
+    "c": hx("#FF9BD0"), "C": hx("#9BE8FF"), "d": hx("#FF4D5E"),
+}
+FLANDRE = Sprite.from_art(FLANDRE_ART, _FLANDRE_PAL)
+FLANDRE_SHOT = hx("#FF4D6D")
+
 # ---- Small decorative icons -------------------------------------------------
 HEART_ART = [
     ".r.r.",
@@ -420,6 +506,8 @@ HEART_EMPTY = heart_outline()
 STAR_EMPTY = Sprite.from_art(STAR_ART, {"y": hx("#3B355E"), "Y": hx("#3B355E")})
 
 FAIRY_CYAN = make_fairy(hx("#9BF2FF"), hx("#1FA6C8"), hx("#C9FAFF"), hx("#3FD8F0"))
+FAIRY_SILVER = make_fairy(hx("#E6F0FF"), hx("#7C96B8"), hx("#F4F8FF"), hx("#A9C2E0"))
+FAIRY_CRYSTAL = make_fairy(hx("#FFD1E8"), hx("#FF5C8A"), hx("#FFFFFF"), hx("#FFA6C9"))
 
 # Sprite registry used by stages and side panels
 SPRITES: dict[str, Sprite] = {
@@ -430,13 +518,23 @@ SPRITES: dict[str, Sprite] = {
     "fairy_green": FAIRY_GREEN,
     "fairy_yellow": FAIRY_YELLOW,
     "fairy_purple": FAIRY_PURPLE,
+    "fairy_silver": FAIRY_SILVER,
+    "fairy_crystal": FAIRY_CRYSTAL,
     "fairy_ice_big": FAIRY_ICE.scaled(2),
     "fairy_rainbow": FAIRY_YELLOW.scaled(2),
     "fairy_red_big": FAIRY_RED.scaled(2),
+    "fairy_purple_big": FAIRY_PURPLE.scaled(2),
+    "fairy_silver_big": FAIRY_SILVER.scaled(2),
+    "fairy_crystal_big": FAIRY_CRYSTAL.scaled(2),
     "cirno": CIRNO,
     "meiling": MEILING,
     "remilia": REMILIA,
+    "patchouli": PATCHOULI,
+    "sakuya": SAKUYA,
+    "flandre": FLANDRE,
     "reimu": REIMU,
+    "marisa": MARISA,
+    "sakuya_player": SAKUYA_PLAYER,
 }
 
 # Accent colour per stage / boss
@@ -444,6 +542,12 @@ ACCENTS = {
     "ice": hx("#7FE3FF"),
     "garden": hx("#FFD166"),
     "scarlet": hx("#FF5566"),
+    "voile": hx("#B08CFF"),
+    "clock": hx("#9FD8FF"),
+    "extra": hx("#FF3D5A"),
     "title": hx("#FF6B86"),
     "gold": hx("#FFD166"),
+    "violet": hx("#C49BFF"),
+    "silver": hx("#D6E4FF"),
+    "crimson": hx("#FF3355"),
 }

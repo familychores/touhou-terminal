@@ -256,7 +256,7 @@ def build_stage_1():
         shoot_aimed(1.05, 34, "ice", count=3, spread=0.4, delay=0.5, alternate=1),
         shoot_ring(2.4, 12, 26, "blue", delay=1.4, spin=0.3),
     )
-    add_midboss(events, 17.0, "fairy_ice_big", "Ледяная фея", 115, 0.5, 0.17, 1.3, 10.5, 0.3, 1.1, -0.36, mid_shoot, score=6000)
+    add_midboss(events, 17.0, "fairy_ice_big", "Big Ice Fairy", 115, 0.5, 0.17, 1.3, 10.5, 0.3, 1.1, -0.36, mid_shoot, score=6000)
 
     # After mid-boss: denser fairy waves
     for i in range(5):
@@ -313,14 +313,14 @@ def build_stage_1():
                 spawn_bullet(game, boss.x, boss.y, st3["ang"] + TAU * i / 3, 26, "pink", "orb", ang_vel=0.5)
 
     boss = BossSpec(
-        name="Чирно",
-        title="Ледяная фея",
+        name="Cirno",
+        title="Ice Fairy",
         sprite="cirno",
         color="ice",
-        line="Эй, человек! Сейчас я заморожу тебя до самого солнца!",
-        clear_line="Ах... ну ладно, ты сильнее, чем кажешься!",
+        line="Hey, human! I'm gonna freeze you all the way to the sun!",
+        clear_line="Ugh... fine, you're stronger than you look!",
         phases=[
-            BossPhase("Ледяной ветер", 260, 22, p1, spell=False, bonus=8000,
+            BossPhase("Frozen Wind", 260, 22, p1, spell=False, bonus=8000,
                       waypoints=[(0.5, 0.22), (0.32, 0.2), (0.68, 0.24), (0.5, 0.26), (0.36, 0.3)]),
             BossPhase("Ice Sign «Icicle Fall»", 330, 28, p2, bonus=16000,
                       waypoints=[(0.5, 0.22), (0.3, 0.18), (0.7, 0.22), (0.5, 0.25), (0.62, 0.2), (0.38, 0.24)]),
@@ -366,7 +366,7 @@ def build_stage_2():
         shoot_aimed(1.0, 35, "yellow", count=3, spread=0.4, delay=0.5, alternate=1),
         shoot_ring(2.2, 12, 27, "green", delay=1.2, spin=0.32),
     )
-    add_midboss(events, 13.8, "fairy_rainbow", "Радужная фея", 135, 0.5, 0.17, 1.3, 10.0, 0.3, 1.2, -0.36, mid_shoot, score=7000)
+    add_midboss(events, 13.8, "fairy_rainbow", "Rainbow Fairy", 135, 0.5, 0.17, 1.3, 10.0, 0.3, 1.2, -0.36, mid_shoot, score=7000)
 
     # Pre-boss waves
     for i in range(4):
@@ -379,61 +379,61 @@ def build_stage_2():
     st1: dict = {}
 
     def p1(game, boss, t, dt):
-        if tick(st1, "fan", 0.86, dt, first=0.35):
-            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 5, 0.56, 36, "gold")
-        if tick(st1, "ring", 1.75, dt, first=0.9):
+        if tick(st1, "fan", 1.05, dt, first=0.35):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.42, 32, "gold")
+        if tick(st1, "ring", 2.0, dt, first=0.9):
             k = st1.get("k", 0)
             st1["k"] = k + 1
-            ring(game, boss.x, boss.y, 16, 29, "green", offset=k * 0.21)
-        if tick(st1, "rice", 2.4, dt, first=1.5):
-            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.22, 54, "yellow", "rice")
+            ring(game, boss.x, boss.y, 12, 26, "green", offset=k * 0.21)
+        if tick(st1, "rice", 2.8, dt, first=1.5):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.2, 46, "yellow", "rice")
 
     st2: dict = {}
 
     def p2(game, boss, t, dt):
-        if tick(st2, "spiral", 0.075, dt, first=0.25):
+        if tick(st2, "spiral", 0.11, dt, first=0.25):
             st2["ang"] = st2.get("ang", 0.0) + 0.165
-            for i in range(6):
-                spawn_bullet(game, boss.x, boss.y, st2["ang"] + TAU * i / 6, 32, "red", "orb",
-                             cycle=RAINBOW, cycle_speed=2.8, cycle_offset=i / 6 * len(RAINBOW))
-        if tick(st2, "fan", 1.9, dt, first=0.9):
-            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 5, 0.42, 46, "yellow", "rice")
-        if tick(st2, "bigring", 3.1, dt, first=1.7):
+            for i in range(5):
+                spawn_bullet(game, boss.x, boss.y, st2["ang"] + TAU * i / 5, 27, "red", "orb",
+                             cycle=RAINBOW, cycle_speed=2.8, cycle_offset=i / 5 * len(RAINBOW))
+        if tick(st2, "fan", 2.4, dt, first=0.9):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.3, 40, "yellow", "rice")
+        if tick(st2, "bigring", 3.8, dt, first=1.7):
             k = st2.get("k", 0)
             st2["k"] = k + 1
             aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
-            ring_gap(game, boss.x, boss.y, 14, 26, "gold", "big", aim=aim, gap=0.65, offset=k * 0.19)
+            ring_gap(game, boss.x, boss.y, 10, 24, "gold", "big", aim=aim, gap=0.8, offset=k * 0.19)
 
     st3: dict = {}
 
     def p3(game, boss, t, dt):
-        if tick(st3, "big", 2.05, dt, first=0.5):
+        if tick(st3, "big", 2.6, dt, first=0.5):
             k = st3.get("k", 0)
             st3["k"] = k + 1
             aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
-            ring_gap(game, boss.x, boss.y, 18, 30, "red", "big", aim=aim, gap=0.5, offset=k * 0.17,
+            ring_gap(game, boss.x, boss.y, 14, 27, "red", "big", aim=aim, gap=0.62, offset=k * 0.17,
                      cycle=RAINBOW, cycle_speed=1.8, cycle_offset=k)
-            ring(game, boss.x, boss.y, 12, 22, "green", offset=k * 0.26 + 0.15)
-        if tick(st3, "fan", 0.92, dt, first=0.3):
-            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.26, 52, "pink", "rice")
-        if tick(st3, "spiral", 0.12, dt, first=0.4):
+            ring(game, boss.x, boss.y, 8, 20, "green", offset=k * 0.26 + 0.15)
+        if tick(st3, "fan", 1.3, dt, first=0.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.2, 44, "pink", "rice")
+        if tick(st3, "spiral", 0.18, dt, first=0.4):
             st3["ang"] = st3.get("ang", 0.0) + 0.3
-            for c, ph, kind, sp in (("cyan", 0.0, "orb", 25), ("green", math.pi, "orb", 25), ("gold", math.pi / 2, "star", 23)):
+            for c, ph, kind, sp in (("cyan", 0.0, "orb", 22), ("green", math.pi, "orb", 22), ("gold", math.pi / 2, "star", 20)):
                 spawn_bullet(game, boss.x, boss.y, st3["ang"] + ph, sp, c, kind)
 
     boss = BossSpec(
-        name="Хон Мэйлин",
-        title="Хранительница ворот",
+        name="Hong Meiling",
+        title="Gatekeeper of the Mansion",
         sprite="meiling",
         color="gold",
-        line="Добро пожаловать! Но дальше ворот я тебя не пущу — придётся потанцевать!",
-        clear_line="Ох... неплохо. Проходи, только не шуми.",
+        line="Welcome! But nobody gets past this gate without a dance first.",
+        clear_line="Ouch... not bad. Go on in, just keep it down.",
         phases=[
-            BossPhase("Танец кулаков", 310, 22, p1, spell=False, bonus=10000,
+            BossPhase("Fist Dance", 280, 24, p1, spell=False, bonus=10000,
                       waypoints=[(0.5, 0.22), (0.66, 0.2), (0.36, 0.24), (0.5, 0.25), (0.64, 0.3), (0.36, 0.2)]),
-            BossPhase("Rainbow Sign «Rainbow Wind Chime»", 410, 30, p2, bonus=20000,
+            BossPhase("Rainbow Sign «Rainbow Wind Chime»", 360, 32, p2, bonus=20000,
                       waypoints=[(0.5, 0.22), (0.34, 0.2), (0.66, 0.22), (0.5, 0.25), (0.5, 0.2)]),
-            BossPhase("Colorful Sign «Colorful Light Wind Chime»", 470, 32, p3, bonus=28000,
+            BossPhase("Colorful Sign «Colorful Light Wind Chime»", 400, 34, p3, bonus=28000,
                       waypoints=[(0.5, 0.2), (0.64, 0.18), (0.36, 0.22), (0.5, 0.24), (0.38, 0.18), (0.62, 0.24)]),
         ],
     )
@@ -472,7 +472,7 @@ def build_stage_3():
         shoot_aimed(0.95, 36, "red", count=4, spread=0.48, delay=0.45, alternate=1),
         shoot_ring(2.2, 14, 27, "purple", delay=1.2, spin=0.31),
     )
-    add_midboss(events, 15.0, "fairy_red_big", "Багровая фея", 165, 0.5, 0.17, 1.3, 10.5, 0.32, 1.15, -0.36, mid_shoot, score=8000)
+    add_midboss(events, 15.0, "fairy_red_big", "Scarlet Fairy", 165, 0.5, 0.17, 1.3, 10.5, 0.32, 1.15, -0.36, mid_shoot, score=8000)
 
     # Pre-boss rush
     for i in range(5):
@@ -485,86 +485,86 @@ def build_stage_3():
     st1: dict = {}
 
     def p1(game, boss, t, dt):
-        if tick(st1, "fan", 0.8, dt, first=0.35):
-            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 5, 0.6, 37, "crimson")
-        if tick(st1, "ring", 1.8, dt, first=0.9):
+        if tick(st1, "fan", 1.0, dt, first=0.35):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 4, 0.5, 34, "crimson")
+        if tick(st1, "ring", 2.1, dt, first=0.9):
             k = st1.get("k", 0)
             st1["k"] = k + 1
-            ring(game, boss.x, boss.y, 18, 29, "red", offset=k * 0.19, ang_vel=0.35 if k % 2 == 0 else -0.35)
-        if tick(st1, "big", 2.6, dt, first=1.3):
-            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 1, 0.0, 30, "scarlet", "big")
+            ring(game, boss.x, boss.y, 14, 27, "red", offset=k * 0.19, ang_vel=0.35 if k % 2 == 0 else -0.35)
+        if tick(st1, "big", 3.0, dt, first=1.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 1, 0.0, 28, "scarlet", "big")
 
     st2: dict = {}
 
     def p2(game, boss, t, dt):
-        if tick(st2, "kunai", 0.64, dt, first=0.25):
-            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.18, 64, "scarlet", "kunai")
-        if tick(st2, "ring", 1.55, dt, first=0.55):
+        if tick(st2, "kunai", 0.9, dt, first=0.25):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.16, 50, "scarlet", "kunai")
+        if tick(st2, "ring", 1.95, dt, first=0.55):
             k = st2.get("k", 0)
             st2["k"] = k + 1
             aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
-            ring_gap(game, boss.x, boss.y, 20, 33, "red", aim=aim, gap=0.46, offset=k * 0.11)
-        if tick(st2, "spiral", 0.15, dt, first=0.2):
+            ring_gap(game, boss.x, boss.y, 16, 29, "red", aim=aim, gap=0.55, offset=k * 0.11)
+        if tick(st2, "spiral", 0.19, dt, first=0.2):
             st2["ang"] = st2.get("ang", 0.0) + 0.18
-            for i in range(4):
-                spawn_bullet(game, boss.x, boss.y, st2["ang"] + TAU * i / 4, 24, "crimson", "orb", ang_vel=-0.3)
+            for i in range(3):
+                spawn_bullet(game, boss.x, boss.y, st2["ang"] + TAU * i / 3, 22, "crimson", "orb", ang_vel=-0.28)
 
     st3: dict = {}
 
     def p3(game, boss, t, dt):
-        if tick(st3, "ring", 1.9, dt, first=0.45):
+        if tick(st3, "ring", 2.3, dt, first=0.45):
             k = st3.get("k", 0)
             st3["k"] = k + 1
             aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
-            ring_gap(game, boss.x, boss.y, 24, 32, "crimson", "big", aim=aim, gap=0.56, offset=k * 0.13)
-            ring_gap(game, boss.x, boss.y, 16, 24, "purple", aim=aim, gap=0.85, offset=-k * 0.19 + 0.1, ang_vel=0.25)
-        if tick(st3, "fan", 1.05, dt, first=0.3):
-            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 4, 0.38, 50, "scarlet", "rice")
-        if tick(st3, "spiral", 0.16, dt, first=0.0):
+            ring_gap(game, boss.x, boss.y, 18, 28, "crimson", "big", aim=aim, gap=0.64, offset=k * 0.13)
+            ring_gap(game, boss.x, boss.y, 12, 22, "purple", aim=aim, gap=0.95, offset=-k * 0.19 + 0.1, ang_vel=0.22)
+        if tick(st3, "fan", 1.35, dt, first=0.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.32, 44, "scarlet", "rice")
+        if tick(st3, "spiral", 0.2, dt, first=0.0):
             st3["ang"] = st3.get("ang", 0.0) + 0.22
             for i in range(3):
-                spawn_bullet(game, boss.x, boss.y, st3["ang"] + TAU * i / 3, 25, "purple", "star")
+                spawn_bullet(game, boss.x, boss.y, st3["ang"] + TAU * i / 3, 22, "purple", "star")
 
     st4: dict = {}
 
     def p4(game, boss, t, dt):
-        if tick(st4, "spear", 1.25, dt, first=0.65):
+        if tick(st4, "spear", 1.7, dt, first=0.65):
             aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
-            for i in range(5):
-                a = aim - 0.5 + 0.25 * i
-                spawn_bullet(game, boss.x, boss.y, a, 78, "white", "kunai")
-                for da in (-0.11, 0.11):
-                    spawn_bullet(game, boss.x, boss.y, a + da, 64, "crimson", "rice")
-        if tick(st4, "ring", 1.7, dt, first=0.3):
+            for i in range(3):
+                a = aim - 0.34 + 0.34 * i
+                spawn_bullet(game, boss.x, boss.y, a, 82, "white", "kunai")
+                for da in (-0.12, 0.12):
+                    spawn_bullet(game, boss.x, boss.y, a + da, 58, "crimson", "rice")
+        if tick(st4, "ring", 2.1, dt, first=0.3):
             k = st4.get("r", 0)
             st4["r"] = k + 1
             aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
-            ring_gap(game, boss.x, boss.y, 22, 30, "red", aim=aim, gap=0.52, offset=k * 0.15)
-        if tick(st4, "big", 2.8, dt, first=1.3):
+            ring_gap(game, boss.x, boss.y, 16, 27, "red", aim=aim, gap=0.62, offset=k * 0.15)
+        if tick(st4, "big", 3.4, dt, first=1.3):
             k = st4.get("r", 0)
             aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
-            ring_gap(game, boss.x, boss.y, 12, 27, "scarlet", "big", aim=aim, gap=0.72, offset=-k * 0.2,
+            ring_gap(game, boss.x, boss.y, 8, 24, "scarlet", "big", aim=aim, gap=0.85, offset=-k * 0.2,
                      cycle=("scarlet", "crimson", "white"), cycle_speed=2.0)
-        if tick(st4, "spiral", 0.15, dt, first=0.1):
+        if tick(st4, "spiral", 0.2, dt, first=0.1):
             st4["ang"] = st4.get("ang", 0.0) + 0.2
             for i in range(2):
-                spawn_bullet(game, boss.x, boss.y, st4["ang"] + math.pi * i, 24, "crimson", "orb", ang_vel=0.3)
+                spawn_bullet(game, boss.x, boss.y, st4["ang"] + math.pi * i, 22, "crimson", "orb", ang_vel=0.26)
 
     boss = BossSpec(
-        name="Ремилия Скарлет",
-        title="Алая луна",
+        name="Remilia Scarlet",
+        title="Scarlet Devil",
         sprite="remilia",
         color="scarlet",
-        line="Какая красивая ночь... Луна сегодня такая алая. Ты пришла поиграть со мной?",
-        clear_line="Хм-хм... Ты и правда интересный человек. Ладно, сегодня я тебя отпущу.",
+        line="What a lovely night... The moon is so red tonight. Did you come to play with me?",
+        clear_line="Hmph... you're a strange human. Fine, I'll let you go tonight.",
         phases=[
-            BossPhase("Алая волна", 330, 22, p1, spell=False, bonus=12000,
+            BossPhase("Scarlet Wave", 290, 24, p1, spell=False, bonus=12000,
                       waypoints=[(0.5, 0.22), (0.34, 0.2), (0.66, 0.22), (0.5, 0.25), (0.62, 0.2), (0.38, 0.24)]),
-            BossPhase("Scarlet Sign «Scarlet Shoot»", 410, 30, p2, bonus=22000,
+            BossPhase("Scarlet Sign «Scarlet Shoot»", 350, 32, p2, bonus=22000,
                       waypoints=[(0.5, 0.2), (0.66, 0.22), (0.34, 0.22), (0.5, 0.24), (0.5, 0.2)]),
-            BossPhase("Curse «Vlad Tepes' Curse»", 450, 32, p3, bonus=30000,
+            BossPhase("Curse «Vlad Tepes' Curse»", 380, 34, p3, bonus=30000,
                       waypoints=[(0.5, 0.22), (0.36, 0.2), (0.64, 0.2), (0.5, 0.2), (0.5, 0.24)]),
-            BossPhase("Divine Spear «Spear of the Non-Existent God»", 580, 38, p4, bonus=50000,
+            BossPhase("Divine Spear «Spear of the Non-Existent God»", 440, 40, p4, bonus=50000,
                       waypoints=[(0.5, 0.2), (0.5, 0.24), (0.3, 0.2), (0.7, 0.2), (0.5, 0.2), (0.5, 0.24)]),
         ],
     )
@@ -573,29 +573,484 @@ def build_stage_3():
 
 
 # ==========================================================================
+# STAGE 4 — Voile Library / Patchouli Knowledge
+# ==========================================================================
+def build_stage_4():
+    events: list[tuple[float, Callable]] = []
+    violet = shoot_aimed(1.0, 34, "violet", count=3, spread=0.42, delay=0.5, alternate=1)
+    fire = shoot_ring(1.7, 12, 27, "orange", delay=0.8, spin=0.26, spread_alt=1)
+    aqua = shoot_aimed(1.05, 36, "blue", kind="rice", count=2, spread=0.3, delay=0.5)
+    gold = shoot_aimed(0.98, 36, "gold", count=5, spread=0.58, delay=0.5, alternate=1)
+
+    # Opening streams of library fairies
+    for i in range(5):
+        add_hover(events, 0.4 + i * 0.34, "fairy_purple", 0.22, -0.08, 0.22, 0.14 + 0.02 * i, 1.0, 2.8, 0.04, 0.42, violet, hp=10, drops=("power",) if i % 2 == 0 else ())
+        add_hover(events, 0.55 + i * 0.34, "fairy_blue", 0.78, -0.08, 0.78, 0.14 + 0.02 * i, 1.0, 2.8, -0.04, 0.42, violet, hp=10, drops=("power",) if i % 2 == 1 else ())
+
+    # Sweeping rows
+    for i in range(4):
+        add_sweep(events, 5.1 + i * 0.48, "fairy_purple", 1, 0.12 + 0.05 * i, 4.6, 0.035, 2.5, aqua, hp=10, drops=("power",) if i == 2 else ())
+        add_sweep(events, 5.4 + i * 0.48, "fairy_blue", -1, 0.14 + 0.05 * i, 4.6, 0.035, 2.5, aqua, hp=10, drops=("power",) if i == 2 else ())
+
+    # Ring fairies
+    add_hover(events, 10.4, "fairy_green", 0.36, -0.08, 0.36, 0.13, 1.1, 6.0, 0.0, 0.4, fire, hp=18, score=1400, drops=("power", "power"))
+    add_hover(events, 10.8, "fairy_purple", 0.64, -0.08, 0.64, 0.13, 1.1, 6.0, 0.0, 0.4, fire, hp=18, score=1400, drops=("power", "power"))
+    for i in range(3):
+        add_sweep(events, 11.4 + i * 0.6, "fairy_purple", 1, 0.2 + 0.05 * i, 4.0, 0.03, 2.8, gold, hp=9)
+
+    # Mid-boss: Library Fairy
+    mid_shoot = shoot_combo(
+        shoot_aimed(0.95, 36, "violet", count=4, spread=0.46, delay=0.45, alternate=1),
+        shoot_ring(2.2, 12, 27, "orange", delay=1.2, spin=0.3),
+    )
+    add_midboss(events, 17.5, "fairy_purple_big", "Library Fairy", 160, 0.5, 0.17, 1.3, 10.5, 0.32, 1.15, -0.36, mid_shoot, score=9000)
+
+    # Pre-boss rush
+    for i in range(5):
+        add_hover(events, 30.0 + i * 0.25, "fairy_blue", 0.2, -0.08, 0.2, 0.14 + 0.025 * i, 0.95, 2.4, 0.05, 0.42, gold, hp=10, drops=("power",) if i in (1, 3) else ())
+        add_hover(events, 30.12 + i * 0.25, "fairy_purple", 0.8, -0.08, 0.8, 0.14 + 0.025 * i, 0.95, 2.4, -0.05, 0.42, gold, hp=10, drops=("power",) if i in (1, 3) else ())
+    for i in range(3):
+        add_sweep(events, 30.9 + i * 0.55, "fairy_green", 1, 0.2 + 0.06 * i, 3.8, 0.03, 2.6, violet, hp=9)
+        add_sweep(events, 31.1 + i * 0.55, "fairy_blue", -1, 0.2 + 0.06 * i, 3.8, 0.03, 2.6, violet, hp=9)
+
+    st1: dict = {}
+
+    def p1(game, boss, t, dt):
+        if tick(st1, "ring", 1.9, dt, first=0.4):
+            k = st1.get("k", 0)
+            st1["k"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 16, 27, "violet", aim=aim, gap=0.58, offset=k * 0.14)
+            ring(game, boss.x, boss.y, 8, 22, ("red", "blue", "green", "gold")[k % 4], offset=-k * 0.21)
+        if tick(st1, "fan", 1.1, dt, first=0.3):
+            col = ("orange", "blue", "green", "gold")[st1.get("k", 0) % 4]
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.34, 32, col)
+        if tick(st1, "rice", 2.4, dt, first=1.1):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.2, 44, "violet", "rice")
+
+    st2: dict = {}
+
+    def p2(game, boss, t, dt):
+        if tick(st2, "spiral", 0.14, dt, first=0.25):
+            st2["ang"] = st2.get("ang", 0.0) + 0.21
+            for i in range(3):
+                spawn_bullet(game, boss.x, boss.y, st2["ang"] + TAU * i / 3, 25,
+                             ("orange", "red", "crimson")[i % 3], "orb", ang_vel=0.24)
+        if tick(st2, "fan", 1.3, dt, first=0.4):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.38, 34, "crimson", "rice")
+        if tick(st2, "big", 3.0, dt, first=1.2):
+            k = st2.get("r", 0)
+            st2["r"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 10, 22, "orange", "big", aim=aim, gap=0.85, offset=k * 0.2,
+                     cycle=("orange", "crimson", "gold"), cycle_speed=2.2)
+        if tick(st2, "rain", 0.24, dt, first=0.6):
+            x = game.rng.uniform(2, game.W - 2)
+            spawn_bullet(game, x, -2, math.pi / 2 + game.rng.uniform(-0.1, 0.1), game.rng.uniform(34, 46),
+                         game.rng.choice(("orange", "red", "gold")), "rice")
+
+    st3: dict = {}
+
+    def p3(game, boss, t, dt):
+        if tick(st3, "flare", 2.9, dt, first=0.5):
+            k = st3.get("k", 0)
+            st3["k"] = k + 1
+            ring(game, boss.x, boss.y, 8, 27, "gold", "big", offset=k * 0.26,
+                 hold=0.75, drag=2.2, release_accel=120)
+        if tick(st3, "ring", 1.9, dt, first=0.9):
+            k = st3.get("k", 0)
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 16, 28, "orange", aim=aim, gap=0.56, offset=k * 0.11)
+        if tick(st3, "fan", 1.25, dt, first=0.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.32, 38, "gold", "rice")
+        if tick(st3, "sun", 2.6, dt, first=1.4):
+            k = st3.get("k", 0)
+            ring(game, boss.x, boss.y, 12, 18, "yellow", "star", offset=-k * 0.17, ang_vel=0.36)
+
+    st4: dict = {}
+
+    def p4(game, boss, t, dt):
+        if tick(st4, "spiral", 0.17, dt, first=0.2):
+            st4["ang"] = st4.get("ang", 0.0) + 0.19
+            cols = ("red", "blue", "green", "gold", "violet")
+            for i in range(4):
+                spawn_bullet(game, boss.x, boss.y, st4["ang"] + TAU * i / 4, 24, cols[i], "orb")
+        if tick(st4, "fan", 1.15, dt, first=0.45):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.36, 40, "gold", "rice")
+        if tick(st4, "bigring", 3.0, dt, first=1.0):
+            k = st4.get("b", 0)
+            st4["b"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 10, 23, "red", "big", aim=aim, gap=0.85, offset=k * 0.17,
+                     cycle=RAINBOW, cycle_speed=2.0)
+        if tick(st4, "rain", 0.23, dt, first=0.7):
+            x = game.rng.uniform(2, game.W - 2)
+            spawn_bullet(game, x, -2, math.pi / 2 + game.rng.uniform(-0.12, 0.12), game.rng.uniform(36, 48),
+                         game.rng.choice(("red", "blue", "green", "gold", "violet")), "rice")
+
+    boss = BossSpec(
+        name="Patchouli Knowledge",
+        title="The Unmoving Great Library",
+        sprite="patchouli",
+        color="violet",
+        line="A visitor... how unusual. Let me show you the magic I've collected in these books.",
+        clear_line="Hmph... you handled that better than I expected. You may pass.",
+        phases=[
+            BossPhase("Elemental Barrage", 290, 26, p1, spell=False, bonus=14000,
+                      waypoints=[(0.5, 0.22), (0.34, 0.2), (0.66, 0.22), (0.5, 0.25), (0.62, 0.2), (0.38, 0.24)]),
+            BossPhase("Fire Sign «Agni Shine»", 340, 32, p2, bonus=24000,
+                      waypoints=[(0.5, 0.2), (0.66, 0.22), (0.34, 0.22), (0.5, 0.24), (0.5, 0.2)]),
+            BossPhase("Sun Sign «Royal Flare»", 360, 34, p3, bonus=30000,
+                      waypoints=[(0.5, 0.22), (0.36, 0.2), (0.64, 0.2), (0.5, 0.2), (0.5, 0.24)]),
+            BossPhase("Five Elements «Philosopher's Stone»", 420, 40, p4, bonus=40000,
+                      waypoints=[(0.5, 0.2), (0.66, 0.22), (0.34, 0.22), (0.5, 0.24), (0.62, 0.2), (0.38, 0.2)]),
+        ],
+    )
+    events.append((38.0, lambda game: game.start_boss(boss)))
+    return events, boss
+
+
+# ==========================================================================
+# STAGE 5 — Clock Tower / Sakuya Izayoi
+# ==========================================================================
+def build_stage_5():
+    events: list[tuple[float, Callable]] = []
+    cyan = shoot_aimed(0.98, 35, "cyan", count=3, spread=0.4, delay=0.5, alternate=1)
+    silver = shoot_ring(1.65, 12, 28, "white", delay=0.8, spin=0.25, spread_alt=1)
+    knife = shoot_aimed(0.92, 40, "cyan", kind="kunai", count=1, delay=0.45, alternate=1)
+    blue = shoot_aimed(0.95, 37, "blue", kind="rice", count=2, spread=0.3, delay=0.5)
+
+    # Opening streams
+    for i in range(5):
+        add_hover(events, 0.4 + i * 0.3, "fairy_cyan", 0.22, -0.08, 0.22, 0.14 + 0.02 * i, 0.95, 2.6, 0.04, 0.42, cyan, hp=11, drops=("power",) if i % 2 == 0 else ())
+        add_hover(events, 0.55 + i * 0.3, "fairy_blue", 0.78, -0.08, 0.78, 0.14 + 0.02 * i, 0.95, 2.6, -0.04, 0.42, cyan, hp=11, drops=("power",) if i % 2 == 1 else ())
+
+    # Sweeping rows
+    for i in range(4):
+        add_sweep(events, 4.9 + i * 0.44, "fairy_cyan", 1, 0.12 + 0.05 * i, 4.4, 0.035, 2.5, blue, hp=10, drops=("power",) if i == 2 else ())
+        add_sweep(events, 5.2 + i * 0.44, "fairy_blue", -1, 0.14 + 0.05 * i, 4.4, 0.035, 2.5, blue, hp=10, drops=("power",) if i == 2 else ())
+
+    # Ring fairies
+    add_hover(events, 9.8, "fairy_cyan", 0.36, -0.08, 0.36, 0.13, 1.05, 5.8, 0.0, 0.4, silver, hp=19, score=1500, drops=("power", "power"))
+    add_hover(events, 10.2, "fairy_cyan", 0.64, -0.08, 0.64, 0.13, 1.05, 5.8, 0.0, 0.4, silver, hp=19, score=1500, drops=("power", "power"))
+    for i in range(3):
+        add_sweep(events, 10.8 + i * 0.5, "fairy_blue", 1, 0.2 + 0.05 * i, 3.8, 0.03, 2.8, knife, hp=9)
+
+    # Mid-boss: Clockwork Fairy
+    mid_shoot = shoot_combo(
+        shoot_aimed(0.92, 38, "cyan", kind="kunai", count=3, spread=0.3, delay=0.45, alternate=1),
+        shoot_ring(2.1, 14, 27, "white", delay=1.2, spin=0.32),
+    )
+    add_midboss(events, 18.0, "fairy_silver_big", "Clockwork Fairy", 200, 0.5, 0.17, 1.3, 10.5, 0.32, 1.15, -0.36, mid_shoot, score=10000)
+
+    # Pre-boss rush
+    for i in range(5):
+        add_hover(events, 32.0 + i * 0.24, "fairy_cyan", 0.2, -0.08, 0.2, 0.14 + 0.025 * i, 0.92, 2.4, 0.05, 0.42, knife, hp=10, drops=("power",) if i in (1, 3) else ())
+        add_hover(events, 32.12 + i * 0.24, "fairy_blue", 0.8, -0.08, 0.8, 0.14 + 0.025 * i, 0.92, 2.4, -0.05, 0.42, knife, hp=10, drops=("power",) if i in (1, 3) else ())
+    for i in range(3):
+        add_sweep(events, 32.9 + i * 0.5, "fairy_cyan", 1, 0.2 + 0.06 * i, 3.6, 0.03, 2.6, cyan, hp=9)
+        add_sweep(events, 33.1 + i * 0.5, "fairy_blue", -1, 0.2 + 0.06 * i, 3.6, 0.03, 2.6, cyan, hp=9)
+
+    st1: dict = {}
+
+    def p1(game, boss, t, dt):
+        if tick(st1, "knife", 0.95, dt, first=0.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.17, 46, "cyan", "kunai")
+        if tick(st1, "ring", 1.9, dt, first=0.8):
+            k = st1.get("k", 0)
+            st1["k"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 16, 27, "silver", aim=aim, gap=0.55, offset=k * 0.12)
+        if tick(st1, "fan", 1.5, dt, first=0.5):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.32, 34, "blue", "rice")
+
+    st2: dict = {}
+
+    def p2(game, boss, t, dt):
+        if tick(st2, "knives", 0.72, dt, first=0.2):
+            st2["k"] = st2.get("k", 0) + 1
+            base = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            for i in range(2):
+                spawn_bullet(game, boss.x, boss.y, base + (0.07 if (st2["k"] + i) % 2 else -0.07), 50, "silver", "kunai")
+        if tick(st2, "spiral", 0.17, dt, first=0.3):
+            st2["ang"] = st2.get("ang", 0.0) + 0.27
+            for i in range(4):
+                spawn_bullet(game, boss.x, boss.y, st2["ang"] + TAU * i / 4, 22, "cyan", "orb", ang_vel=0.3)
+        if tick(st2, "ring", 2.4, dt, first=1.0):
+            k = st2.get("r", 0)
+            st2["r"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 16, 28, "blue", aim=aim, gap=0.55, offset=k * 0.15)
+
+    st3: dict = {}
+
+    def p3(game, boss, t, dt):
+        if tick(st3, "stop", 3.2, dt, first=0.5):
+            k = st3.get("k", 0)
+            st3["k"] = k + 1
+            ring(game, boss.x, boss.y, 14, 38, "cyan", offset=k * 0.16,
+                 hold=1.0, drag=4.5, release_accel=110, cycle=("cyan", "silver", "blue"), cycle_speed=3.5)
+            ring(game, boss.x, boss.y, 6, 26, "silver", "big", offset=k * 0.31 + 0.2,
+                 hold=1.35, drag=3.8, release_accel=90)
+        if tick(st3, "knife", 1.0, dt, first=0.4):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.2, 50, "cyan", "kunai")
+        if tick(st3, "spiral", 0.19, dt, first=0.9):
+            st3["ang"] = st3.get("ang", 0.0) + 0.23
+            for i in range(3):
+                spawn_bullet(game, boss.x, boss.y, st3["ang"] + TAU * i / 3, 21, "blue", "orb", ang_vel=-0.26)
+        if tick(st3, "fan", 2.2, dt, first=1.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.3, 34, "white", "rice")
+
+    st4: dict = {}
+
+    def p4(game, boss, t, dt):
+        if tick(st4, "ring", 2.1, dt, first=0.45):
+            k = st4.get("k", 0)
+            st4["k"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 18, 28, "silver", aim=aim, gap=0.6, offset=k * 0.14)
+            ring_gap(game, boss.x, boss.y, 10, 21, "cyan", aim=aim, gap=1.0, offset=-k * 0.2, ang_vel=0.25)
+        if tick(st4, "knife", 0.85, dt, first=0.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.34, 50, "blue", "kunai")
+        if tick(st4, "big", 3.2, dt, first=1.4):
+            k = st4.get("b", 0)
+            st4["b"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 8, 24, "silver", "big", aim=aim, gap=0.85, offset=k * 0.18,
+                     cycle=("silver", "cyan", "white"), cycle_speed=2.0)
+        if tick(st4, "spiral", 0.18, dt, first=0.1):
+            st4["ang"] = st4.get("ang", 0.0) + 0.21
+            for i in range(3):
+                spawn_bullet(game, boss.x, boss.y, st4["ang"] + TAU * i / 3, 22, "cyan", "star", ang_vel=0.2)
+
+    boss = BossSpec(
+        name="Sakuya Izayoi",
+        title="Perfect and Elegant Maid",
+        sprite="sakuya",
+        color="silver",
+        line="Oh, a guest at this hour? The mistress is resting. I'll see you out. Quickly.",
+        clear_line="Well played. The mistress will see you now.",
+        phases=[
+            BossPhase("Maid's Knives", 300, 26, p1, spell=False, bonus=16000,
+                      waypoints=[(0.5, 0.22), (0.66, 0.22), (0.34, 0.22), (0.5, 0.25), (0.62, 0.2), (0.38, 0.24)]),
+            BossPhase("Illusion Sign «Jack the Ripper»", 330, 30, p2, bonus=28000,
+                      waypoints=[(0.5, 0.2), (0.3, 0.2), (0.7, 0.2), (0.5, 0.24), (0.5, 0.2)]),
+            BossPhase("Time Sign «Sakuya's World»", 360, 34, p3, bonus=34000,
+                      waypoints=[(0.5, 0.22), (0.36, 0.2), (0.64, 0.2), (0.5, 0.24), (0.38, 0.2), (0.62, 0.24)]),
+            BossPhase("Silver Sign «Silver Bound»", 420, 40, p4, bonus=46000,
+                      waypoints=[(0.5, 0.2), (0.66, 0.22), (0.34, 0.22), (0.5, 0.24), (0.6, 0.2), (0.4, 0.24)]),
+        ],
+    )
+    events.append((40.0, lambda game: game.start_boss(boss)))
+    return events, boss
+
+
+# ==========================================================================
+# STAGE 6 — Forbidden Game / Flandre Scarlet
+# ==========================================================================
+def build_stage_6():
+    events: list[tuple[float, Callable]] = []
+    crimson = shoot_aimed(0.95, 36, "crimson", count=3, spread=0.42, delay=0.5, alternate=1)
+    red = shoot_ring(1.6, 12, 28, "red", delay=0.8, spin=0.26, spread_alt=1)
+    star = shoot_aimed(0.98, 36, "gold", kind="star", count=3, spread=0.5, delay=0.5, alternate=1)
+    rainbow = shoot_aimed(0.92, 38, "pink", count=5, spread=0.6, delay=0.5, alternate=1)
+
+    # Opening streams
+    for i in range(5):
+        add_hover(events, 0.4 + i * 0.28, "fairy_red", 0.22, -0.08, 0.22, 0.14 + 0.02 * i, 0.92, 2.5, 0.04, 0.42, crimson, hp=11, drops=("power",) if i % 2 == 0 else ())
+        add_hover(events, 0.55 + i * 0.28, "fairy_purple", 0.78, -0.08, 0.78, 0.14 + 0.02 * i, 0.92, 2.5, -0.04, 0.42, crimson, hp=11, drops=("power",) if i % 2 == 1 else ())
+
+    # Sweeping rows
+    for i in range(4):
+        add_sweep(events, 4.7 + i * 0.42, "fairy_red", 1, 0.12 + 0.05 * i, 4.2, 0.035, 2.5, rainbow, hp=10, drops=("power",) if i == 2 else ())
+        add_sweep(events, 5.0 + i * 0.42, "fairy_purple", -1, 0.14 + 0.05 * i, 4.2, 0.035, 2.5, rainbow, hp=10, drops=("power",) if i == 2 else ())
+
+    # Ring fairies
+    add_hover(events, 9.4, "fairy_red", 0.36, -0.08, 0.36, 0.13, 1.0, 5.6, 0.0, 0.4, red, hp=19, score=1500, drops=("power", "power"))
+    add_hover(events, 9.8, "fairy_purple", 0.64, -0.08, 0.64, 0.13, 1.0, 5.6, 0.0, 0.4, red, hp=19, score=1500, drops=("power", "power"))
+    for i in range(3):
+        add_sweep(events, 10.4 + i * 0.5, "fairy_yellow", 1, 0.2 + 0.05 * i, 3.6, 0.03, 2.8, star, hp=9)
+
+    # Mid-boss: Crystal Fairy
+    mid_shoot = shoot_combo(
+        shoot_aimed(0.9, 38, "crimson", count=4, spread=0.46, delay=0.45, alternate=1),
+        shoot_ring(2.1, 14, 27, "gold", delay=1.2, spin=0.32),
+    )
+    add_midboss(events, 19.0, "fairy_crystal_big", "Crystal Fairy", 220, 0.5, 0.17, 1.3, 10.5, 0.32, 1.15, -0.36, mid_shoot, score=11000)
+
+    # Pre-boss rush
+    for i in range(5):
+        add_hover(events, 33.6 + i * 0.24, "fairy_red", 0.2, -0.08, 0.2, 0.14 + 0.025 * i, 0.9, 2.3, 0.05, 0.42, star, hp=10, drops=("power",) if i in (1, 3) else ())
+        add_hover(events, 33.72 + i * 0.24, "fairy_purple", 0.8, -0.08, 0.8, 0.14 + 0.025 * i, 0.9, 2.3, -0.05, 0.42, star, hp=10, drops=("power",) if i in (1, 3) else ())
+    for i in range(3):
+        add_sweep(events, 34.6 + i * 0.5, "fairy_red", 1, 0.2 + 0.06 * i, 3.4, 0.03, 2.6, crimson, hp=9)
+        add_sweep(events, 34.8 + i * 0.5, "fairy_purple", -1, 0.2 + 0.06 * i, 3.4, 0.03, 2.6, crimson, hp=9)
+
+    st1: dict = {}
+
+    def p1(game, boss, t, dt):
+        if tick(st1, "stars", 1.8, dt, first=0.4):
+            k = st1.get("k", 0)
+            st1["k"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 14, 28, "crimson", "star", aim=aim, gap=0.55, offset=k * 0.14,
+                     cycle=RAINBOW, cycle_speed=2.2)
+        if tick(st1, "fan", 1.1, dt, first=0.25):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.44, 34, "red", "orb")
+        if tick(st1, "rice", 1.5, dt, first=0.7):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.2, 46, "crimson", "rice")
+
+    st2: dict = {}
+
+    def p2(game, boss, t, dt):
+        if tick(st2, "quad", 0.16, dt, first=0.25):
+            st2["ang"] = st2.get("ang", 0.0) + 0.19
+            for i in range(4):
+                spawn_bullet(game, boss.x, boss.y, st2["ang"] + TAU * i / 4, 23,
+                             ("crimson", "red", "pink", "purple")[i], "orb", ang_vel=0.18)
+        if tick(st2, "fan", 1.25, dt, first=0.4):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.42, 35, "gold", "star")
+        if tick(st2, "ring", 2.6, dt, first=1.2):
+            k = st2.get("k", 0)
+            st2["k"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 14, 27, "pink", aim=aim, gap=0.55, offset=k * 0.13)
+
+    st3: dict = {}
+
+    def p3(game, boss, t, dt):
+        if tick(st3, "kagome", 1.9, dt, first=0.4):
+            k = st3.get("k", 0)
+            st3["k"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 16, 27, "crimson", aim=aim, gap=0.55, offset=k * 0.14)
+            ring_gap(game, boss.x, boss.y, 16, 23, "purple", aim=aim + 0.3, gap=0.6, offset=-k * 0.14 + 0.07)
+            if k % 3 == 0:
+                ring(game, boss.x, boss.y, 8, 19, "red", offset=k * 0.2)
+        if tick(st3, "big", 3.2, dt, first=1.1):
+            k = st3.get("k", 0)
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 6, 21, "pink", "big", aim=aim, gap=0.9, offset=k * 0.23,
+                     hold=0.55, drag=2.0, release_accel=100)
+        if tick(st3, "star", 0.85, dt, first=0.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.2, 42, "gold", "star")
+
+    st4: dict = {}
+
+    def p4(game, boss, t, dt):
+        if tick(st4, "spiral", 0.17, dt, first=0.2):
+            st4["ang"] = st4.get("ang", 0.0) + 0.23
+            for i in range(4):
+                spawn_bullet(game, boss.x, boss.y, st4["ang"] + TAU * i / 4, 22,
+                             ("crimson", "purple", "pink", "red")[i], "orb")
+        if tick(st4, "rain", 0.22, dt, first=0.5):
+            x = game.rng.uniform(2, game.W - 2)
+            spawn_bullet(game, x, -2, math.pi / 2 + game.rng.uniform(-0.16, 0.16), game.rng.uniform(34, 46),
+                         game.rng.choice(("red", "pink", "purple", "gold")), "rice")
+        if tick(st4, "ring", 2.2, dt, first=0.8):
+            k = st4.get("k", 0)
+            st4["k"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 18, 27, "crimson", aim=aim, gap=0.6, offset=k * 0.12)
+        if tick(st4, "star", 1.7, dt, first=0.35):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.4, 38, "gold", "star")
+
+    st5: dict = {}
+
+    def p5(game, boss, t, dt):
+        if tick(st5, "ring", 1.7, dt, first=0.35):
+            k = st5.get("k", 0)
+            st5["k"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 18, 29, "crimson", aim=aim, gap=0.58, offset=k * 0.11)
+            ring_gap(game, boss.x, boss.y, 12, 23, "purple", aim=aim, gap=0.8, offset=-k * 0.17, ang_vel=0.22)
+        if tick(st5, "star", 1.4, dt, first=0.3):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 3, 0.4, 40, "gold", "star")
+        if tick(st5, "spiral", 0.17, dt, first=0.2):
+            st5["ang"] = st5.get("ang", 0.0) + 0.2
+            for i in range(4):
+                spawn_bullet(game, boss.x, boss.y, st5["ang"] + TAU * i / 4, 22,
+                             RAINBOW[i % len(RAINBOW)], "orb", ang_vel=-0.18)
+        if tick(st5, "rice", 0.85, dt, first=0.6):
+            aimed(game, boss.x, boss.y, game.player.x, game.player.y, 2, 0.2, 46, "crimson", "rice")
+        if tick(st5, "big", 3.6, dt, first=1.5):
+            k = st5.get("b", 0)
+            st5["b"] = k + 1
+            aim = aim_angle(boss.x, boss.y, game.player.x, game.player.y)
+            ring_gap(game, boss.x, boss.y, 8, 23, "pink", "big", aim=aim, gap=0.9, offset=k * 0.2,
+                     hold=0.5, drag=2.0, release_accel=100)
+
+    boss = BossSpec(
+        name="Flandre Scarlet",
+        title="Diabolic Wave",
+        sprite="flandre",
+        color="crimson",
+        line="Hey, let's play! I've been stuck down here forever. Show me something fun!",
+        clear_line="That was fun! Come play again sometime, okay?",
+        phases=[
+            BossPhase("Crystal Wing", 320, 26, p1, spell=False, bonus=18000,
+                      waypoints=[(0.5, 0.22), (0.34, 0.2), (0.66, 0.22), (0.5, 0.25), (0.62, 0.2), (0.38, 0.24)]),
+            BossPhase("Taboo «Four of a Kind»", 360, 32, p2, bonus=32000,
+                      waypoints=[(0.5, 0.2), (0.66, 0.22), (0.34, 0.22), (0.5, 0.24), (0.5, 0.2)]),
+            BossPhase("Taboo «Kagome, Kagome»", 390, 34, p3, bonus=38000,
+                      waypoints=[(0.5, 0.22), (0.36, 0.2), (0.64, 0.2), (0.5, 0.24), (0.62, 0.2), (0.38, 0.24)]),
+            BossPhase("Taboo «Maze of Love»", 420, 38, p4, bonus=42000,
+                      waypoints=[(0.5, 0.2), (0.3, 0.2), (0.7, 0.2), (0.5, 0.24), (0.4, 0.2), (0.6, 0.24)]),
+            BossPhase("QED «477»", 480, 46, p5, bonus=60000,
+                      waypoints=[(0.5, 0.22), (0.66, 0.22), (0.34, 0.22), (0.5, 0.24), (0.62, 0.2), (0.38, 0.2)]),
+        ],
+    )
+    events.append((44.0, lambda game: game.start_boss(boss)))
+    return events, boss
+
+
+# ==========================================================================
 # Registry
 # ==========================================================================
 STAGES: list[Stage] = [
     Stage(
-        1, "ice", "Ледяной туман", "Stage 1 — Ice Mist", "ice",
-        "Чирно", "Ледяная фея", "cirno", "ice", build_stage_1,
-        "Эй, человек! Сейчас я заморожу тебя до самого солнца!",
+        1, "ice", "Ice Mist", "A frozen lake under the winter moon", "ice",
+        "Cirno", "Ice Fairy", "cirno", "ice", build_stage_1,
+        "Hey, human! I'm gonna freeze you all the way to the sun!",
+        "The self-proclaimed strongest fairy of the lake. Watch out for ice rain and frozen bullets.",
     ),
     Stage(
-        2, "garden", "Радужный сад", "Stage 2 — Rainbow Garden", "garden",
-        "Хон Мэйлин", "Хранительница ворот", "meiling", "gold", build_stage_2,
-        "Добро пожаловать! Но дальше ворот я тебя не пущу — придётся потанцевать!",
+        2, "garden", "Rainbow Garden", "A rainbow gate at the edge of the mist", "garden",
+        "Hong Meiling", "Gatekeeper of the Mansion", "meiling", "gold", build_stage_2,
+        "Welcome! But nobody gets past this gate without a dance first.",
+        "The mansion's gatekeeper. Her fists and rainbow-colored danmaku leave nowhere to hide.",
     ),
     Stage(
-        3, "scarlet", "Багровая луна", "Stage 3 — Scarlet Moon", "scarlet",
-        "Ремилия Скарлет", "Алая луна", "remilia", "scarlet", build_stage_3,
-        "Какая красивая ночь... Луна сегодня такая алая. Ты пришла поиграть со мной?",
+        3, "scarlet", "Scarlet Moon", "A crimson moon rises over the mansion", "scarlet",
+        "Remilia Scarlet", "Scarlet Devil", "remilia", "scarlet", build_stage_3,
+        "What a lovely night... The moon is so red tonight. Did you come to play with me?",
+        "Mistress of the mansion and its crimson moon. Spears, bats and scarlet bullets fill the night.",
+    ),
+    Stage(
+        4, "voile", "Voile Library", "The library where every book is a spell", "voile",
+        "Patchouli Knowledge", "The Unmoving Great Library", "patchouli", "violet", build_stage_4,
+        "A visitor... how unusual. Let me show you the magic I've collected in these books.",
+        "The library's magician. Fire, water, earth, metal, wood and sun: her spell cards have it all.",
+    ),
+    Stage(
+        5, "clock", "Clock Tower", "Midnight in the tower of stopping time", "clock",
+        "Sakuya Izayoi", "Perfect and Elegant Maid", "sakuya", "silver", build_stage_5,
+        "Oh, a guest at this hour? The mistress is resting. I'll see you out. Quickly.",
+        "Head maid of the mansion and master of time. Her knives come from every direction, all at once.",
+    ),
+    Stage(
+        6, "extra", "Forbidden Game", "Behind the mansion door, the last game begins", "extra",
+        "Flandre Scarlet", "Diabolic Wave", "flandre", "crimson", build_stage_6,
+        "Hey, let's play! I've been stuck down here forever. Show me something fun!",
+        "The mansion's deepest secret. Her crystal wings crush everything within reach, and she never holds back.",
     ),
 ]
 
+# Display text is localized through i18n (``ending.line.N``); these entries carry
+# the canonical English lines and their reveal timings.
 ENDING_LINES = [
-    ("Багровая луна медленно тает в утреннем небе.", 3.2),
-    ("Феи разлетаются, и над садом снова поют птицы.", 3.2),
-    ("Ты возвращаешься домой — с охапкой звёзд и историей, которую расскажешь только терминалу.", 3.8),
-    ("Спасибо за игру!", 99.0),
+    ("The scarlet moon fades slowly into the morning sky.", 3.2),
+    ("The fairies scatter, and birds sing in the garden again.", 3.2),
+    ("You walk home under the fading stars, with a story only your terminal would believe.", 3.8),
+    ("Thanks for playing!", 99.0),
 ]

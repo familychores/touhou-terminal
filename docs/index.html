@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Touhou Terminal — данмаку в твоём терминале</title>
-  <meta name="description" content="Touhou Terminal — фанатская данмаку-игра в духе Touhou Project, работающая прямо в терминале: три стадии, три босса, spell cards и пиксельная графика на полублоках ▌▀▐.">
-  <meta property="og:title" content="Touhou Terminal — данмаку в твоём терминале">
-  <meta property="og:description" content="Три стадии, три босса, spell cards и пиксельная графика прямо в терминале. Python 3, без зависимостей.">
+  <title>Touhou Terminal — bullet hell in your terminal</title>
+  <meta name="description" content="Touhou Terminal is a fan-made Touhou-style bullet hell that runs right in your terminal: six stages, three playable girls, four skills, Spell Cards and original chiptune music drawn with half-block pixels.">
+  <meta property="og:title" content="Touhou Terminal — bullet hell in your terminal">
+  <meta property="og:description" content="Six stages, six bosses, three playable girls, four skills and original chiptune — right in your terminal. Python 3, no dependencies.">
   <meta property="og:image" content="screenshots/title.png">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b0716'/%3E%3Ccircle cx='8' cy='8' r='4.5' fill='%23ff5c8a'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23fff0f5'/%3E%3C/svg%3E">
@@ -15,29 +15,35 @@
 <body>
 
 <header class="hero">
+  <nav class="lang-switch" aria-label="Language">
+    <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+    <button type="button" data-set-lang="ru" aria-pressed="false">Русский</button>
+  </nav>
   <div class="stars" aria-hidden="true"></div>
   <div class="hero__inner">
-    <p class="hero__kicker">fan game · terminal danmaku · python 3</p>
+    <p class="hero__kicker" data-i18n="hero.kicker">fan game · terminal danmaku · python 3</p>
     <h1 class="hero__logo" aria-label="Touhou Terminal">
       <span class="logo-pink">TOUHOU</span>
       <span class="logo-cyan">TERMINAL</span>
     </h1>
-    <p class="hero__tagline">~ данмаку в твоём терминале ~</p>
-    <p class="hero__lead">
-      Три стадии, три босса, семь spell cards и тысячи пуль — нарисованные
-      полублоками <code>▀</code> в настоящем 24-битном цвете. Без движка, без
-      картинок, без зависимостей: только Python и твой терминал.
+    <p class="hero__tagline" data-i18n="hero.tagline">~ bullet hell in your terminal ~</p>
+    <p class="hero__lead" data-i18n="hero.lead">
+      Six stages, six bosses, three playable girls, four skills and an original
+      chiptune soundtrack — all drawn with half-block <code>▀</code> pixels in true
+      24-bit colour. No engine, no image assets, no dependencies: just Python and
+      your terminal.
     </p>
     <div class="hero__actions">
-      <a class="btn btn--primary" href="#run">Как запустить</a>
-      <a class="btn btn--ghost" href="#controls">Управление</a>
+      <a class="btn btn--primary" href="#run" data-i18n="hero.btn_run">How to run</a>
+      <a class="btn btn--ghost" href="#controls" data-i18n="hero.btn_controls">Controls</a>
       <a class="btn btn--ghost" href="https://github.com/familychores/touhou-terminal" rel="noopener">GitHub</a>
     </div>
     <figure class="hero__shot">
-      <a href="screenshots/title.png" title="Открыть скриншот в полном размере">
-        <img src="screenshots/title.png" width="1320" height="880" alt="Титульный экран Touhou Terminal: пиксельный логотип на фоне ночного неба, Рейму и Ремилия по бокам, меню по центру">
+      <a href="screenshots/title.png" title="Open full-size screenshot">
+        <img src="screenshots/title.png" width="1320" height="880" data-i18n-alt="hero.shot_alt" alt="Touhou Terminal title screen: pixel logo under a night sky, Reimu and Remilia on the sides and the main menu in the centre">
       </a>
-      <figcaption>Так выглядит игра в терминале 120×40 (шрифт 11×22 px)</figcaption>
+      <figcaption data-i18n="hero.caption">This is the game in a 120×40 terminal (11×22 px font)</figcaption>
     </figure>
   </div>
 </header>
@@ -46,256 +52,413 @@
 
 <section class="section" id="features">
   <div class="wrap">
-    <h2><span class="prompt">$</span> Что внутри</h2>
-    <div class="cards cards--4">
+    <h2><span class="prompt">$</span> <span data-i18n="features.title">What's inside</span></h2>
+    <div class="cards cards--3">
       <article class="card">
-        <h3>Пиксели из полублоков</h3>
-        <p>Каждый символ <code>▀</code> — это два пикселя по вертикали: верхний красится цветом текста, нижний — цветом фона. Экран 72×80 «пикселей» превращается в 120×40 ячеек терминала.</p>
+        <h3 data-i18n="f1.t">Half-block pixel art</h3>
+        <p data-i18n="f1.b">Every <code>▀</code> character is two pixels tall: the top half takes the text colour, the bottom half the background colour. A 72×80 “pixel” screen turns into 120×40 terminal cells.</p>
       </article>
       <article class="card">
-        <h3>60 Гц физика, 30 fps рендер</h3>
-        <p>Логика идёт фиксированными шагами, а вывод в терминал — только изменившимися строками через ANSI-дифф. Никаких мерцаний и лишних байтов.</p>
+        <h3 data-i18n="f2.t">60 Hz physics, 30 fps render</h3>
+        <p data-i18n="f2.b">Logic runs in fixed steps and only changed lines are sent to the terminal through an ANSI diff. No flicker and no wasted bytes.</p>
       </article>
       <article class="card">
-        <h3>Настоящие механики данмаку</h3>
-        <p>Фокус-режим с видимым хитбоксом, graze, бомбы, сила выстрелов до 4 уровня, бонусы за spell cards и отдельные рекорды для каждой стадии.</p>
+        <h3 data-i18n="f3.t">Real danmaku mechanics</h3>
+        <p data-i18n="f3.b">Focus mode with a visible hitbox, grazing, bombs, power up to level 4, Spell Card bonuses and a separate high score for each stage.</p>
       </article>
       <article class="card">
-        <h3>Ноль зависимостей</h3>
-        <p>Только стандартная библиотека Python 3.14: <code>termios</code>, <code>select</code>, <code>math</code>, <code>json</code>. Один файл запуска — <code>touhou.py</code>.</p>
+        <h3 data-i18n="f4.t">Three girls, four skills</h3>
+        <p data-i18n="f4.b">Play as Reimu, Marisa or Sakuya, each with her own shot spread, sprite and bomb. Pick a skill too: homing amulets, a piercing laser, a time stop or a slash that clears bullets around you.</p>
+      </article>
+      <article class="card">
+        <h3 data-i18n="f5.t">Original chiptune &amp; SFX</h3>
+        <p data-i18n="f5.b">13 tracks and 21 sound effects are synthesized in pure Python: title, six stages, four boss themes, ending and game over. No ZUN melodies are used. Mute with <kbd>M</kbd>; without an audio player the game runs silently.</p>
+      </article>
+      <article class="card">
+        <h3 data-i18n="f6.t">Zero dependencies · three languages</h3>
+        <p data-i18n="f6.b">Python 3.14 standard library only: <code>termios</code>, <code>select</code>, <code>math</code>, <code>json</code>. The interface speaks English (default), Chinese and Russian — switch with <kbd>L</kbd> in the menus.</p>
       </article>
     </div>
   </div>
 </section>
 
-<section class="section section--alt" id="demo">
+<section class="section section--alt" id="cast">
   <div class="wrap">
-    <h2><span class="prompt">$</span> Демо</h2>
-    <p class="section__lead">Бот играет первую стадию: волны фей, диалог с Чирно и первые spell cards. GIF собран из настоящих кадров игры.</p>
+    <h2><span class="prompt">$</span> <span data-i18n="cast.title">Heroines &amp; skills</span></h2>
+    <p class="section__lead" data-i18n="cast.lead">Choose a heroine and a skill before starting — or from the stage select screen. Each girl shoots and bombs her own way, and a skill on cooldown can save you at the tightest moment.</p>
+    <h3 class="subhead" data-i18n="cast.chars">Playable heroines</h3>
+    <div class="cards cards--3">
+      <article class="card cast-card cast-card--reimu">
+        <h3 data-i18n="ch1.name">Reimu Hakurei</h3>
+        <p class="cast-role" data-i18n="ch1.role">Balanced straight shots</p>
+        <p class="cast-bomb" data-i18n="ch1.bomb">Bomb: Fantasy Seal</p>
+      </article>
+      <article class="card cast-card cast-card--marisa">
+        <h3 data-i18n="ch2.name">Marisa Kirisame</h3>
+        <p class="cast-role" data-i18n="ch2.role">Heavy, narrow fire</p>
+        <p class="cast-bomb" data-i18n="ch2.bomb">Bomb: Master Spark</p>
+      </article>
+      <article class="card cast-card cast-card--sakuya">
+        <h3 data-i18n="ch3.name">Sakuya Izayoi</h3>
+        <p class="cast-role" data-i18n="ch3.role">Fast, wide knives</p>
+        <p class="cast-bomb" data-i18n="ch3.bomb">Bomb: Sakuya's World</p>
+      </article>
+    </div>
+    <h3 class="subhead" data-i18n="cast.skills">Selectable skills</h3>
+    <div class="cards cards--4">
+      <article class="card skill-card">
+        <h3 data-i18n="sk1.name">Homing Amulet</h3>
+        <p data-i18n="sk1.desc">Fires homing amulets at the closest enemy.</p>
+      </article>
+      <article class="card skill-card">
+        <h3 data-i18n="sk2.name">Mini Spark</h3>
+        <p data-i18n="sk2.desc">A piercing laser straight ahead.</p>
+      </article>
+      <article class="card skill-card">
+        <h3 data-i18n="sk3.name">Time Stop</h3>
+        <p data-i18n="sk3.desc">Slows enemies and bullets for 2.5 s.</p>
+      </article>
+      <article class="card skill-card">
+        <h3 data-i18n="sk4.name">Soul Slash</h3>
+        <p data-i18n="sk4.desc">A wide slash: wipes nearby bullets and cuts foes.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="demo">
+  <div class="wrap">
+    <h2><span class="prompt">$</span> <span data-i18n="demo.title">Demo</span></h2>
+    <p class="section__lead" data-i18n="demo.lead">The bot plays the opening of stage 1 as Sakuya with Time Stop: fairy waves, the dialogue with Cirno and the first Spell Cards. The GIF is made from real game frames.</p>
     <figure class="demo">
-      <img src="demo.gif" width="900" height="540" loading="lazy" alt="Анимированная запись игры: титульный экран, заставка стадии, волны фей и бой с Чирно">
-      <figcaption>Запись в окне 100×30, ускоренно</figcaption>
+      <img src="demo.gif" width="900" height="540" loading="lazy" data-i18n-alt="demo.alt" alt="Animated recording of the game: title screen, stage intro, fairy waves, skills and the fight with Cirno">
+      <figcaption data-i18n="demo.caption">Recorded in a 100×30 window, sped up</figcaption>
     </figure>
   </div>
 </section>
 
-<section class="section" id="stages">
+<section class="section section--alt" id="stages">
   <div class="wrap">
-    <h2><span class="prompt">$</span> Три стадии — три босса</h2>
+    <h2><span class="prompt">$</span> <span data-i18n="stages.title">Six stages — six bosses</span></h2>
+    <p class="section__lead" data-i18n="stages.lead">Every stage has its own background, theme, boss and Spell Cards. Spell Card names stay in English, just like in the original.</p>
     <div class="stages">
       <article class="stage stage--ice">
         <header>
           <span class="stage__no">STAGE 1</span>
-          <h3>Ледяной туман</h3>
-          <p class="stage__boss">Босс: Чирно — Ледяная фея</p>
+          <h3 data-i18n="st1.title">Ice Mist</h3>
+          <p class="stage__boss" data-i18n="st1.boss">Boss: Cirno — Ice Fairy</p>
         </header>
-        <a href="screenshots/stage1.png" title="Открыть скриншот">
-          <img src="screenshots/stage1.png" width="1320" height="880" loading="lazy" alt="Первая стадия: синие пули-льдинки на фоне зимнего леса">
+        <a href="screenshots/stage1.png" title="Open screenshot">
+          <img src="screenshots/stage1.png" width="1320" height="880" loading="lazy" data-i18n-alt="st1.alt" alt="Stage 1: blue icicle bullets over a winter forest">
         </a>
         <ul class="spells">
           <li><span>★</span> Ice Sign «Icicle Fall»</li>
           <li><span>★</span> Freeze Sign «Perfect Freeze»</li>
         </ul>
-        <p>Снежная поляна, синие и голубые феи. Чирно осыпает игрока сосульками и замораживает пули на полпути, чтобы потом выпустить их веером.</p>
+        <p data-i18n="st1.desc">A snowy clearing with blue and ice fairies. Cirno showers you with icicles and freezes bullets halfway through their flight before releasing them in a fan.</p>
       </article>
 
       <article class="stage stage--rainbow">
         <header>
           <span class="stage__no">STAGE 2</span>
-          <h3>Радужный сад</h3>
-          <p class="stage__boss">Босс: Хон Мэйлин — Хранительница ворот</p>
+          <h3 data-i18n="st2.title">Rainbow Garden</h3>
+          <p class="stage__boss" data-i18n="st2.boss">Boss: Hong Meiling — Gatekeeper of the Mansion</p>
         </header>
-        <a href="screenshots/stage2.png" title="Открыть скриншот">
-          <img src="screenshots/stage2.png" width="1320" height="880" loading="lazy" alt="Вторая стадия: разноцветные пули и радужные феи в саду">
+        <a href="screenshots/stage2.png" title="Open screenshot">
+          <img src="screenshots/stage2.png" width="1320" height="880" loading="lazy" data-i18n-alt="st2.alt" alt="Stage 2: colourful bullets and rainbow fairies in a garden">
         </a>
         <ul class="spells">
           <li><span>★</span> Rainbow Sign «Rainbow Wind Chime»</li>
           <li><span>★</span> Colorful Sign «Colorful Light Wind Chime»</li>
         </ul>
-        <p>Ночной сад и радужные феи. Мэйлин крутит разноцветные вихри-колокольчики: пули меняют цвет и направление прямо на глазах.</p>
+        <p data-i18n="st2.desc">A night garden full of rainbow fairies. Meiling spins colourful wind-chime vortices whose bullets change colour and direction before your eyes.</p>
       </article>
 
       <article class="stage stage--scarlet">
         <header>
           <span class="stage__no">STAGE 3</span>
-          <h3>Багровая луна</h3>
-          <p class="stage__boss">Босс: Ремилия Скарлет — Алая луна</p>
+          <h3 data-i18n="st3.title">Scarlet Moon</h3>
+          <p class="stage__boss" data-i18n="st3.boss">Boss: Remilia Scarlet — Scarlet Devil</p>
         </header>
-        <a href="screenshots/stage3-final.png" title="Открыть скриншот">
-          <img src="screenshots/stage3-final.png" width="1320" height="880" loading="lazy" alt="Третья стадия: плотный залп алых копий и ножей Ремилии">
+        <a href="screenshots/stage3.png" title="Open screenshot">
+          <img src="screenshots/stage3.png" width="1320" height="880" loading="lazy" data-i18n-alt="st3.alt" alt="Stage 3: dense scarlet spears and knives from Remilia under a crimson moon">
         </a>
         <ul class="spells">
           <li><span>★</span> Scarlet Sign «Scarlet Shoot»</li>
           <li><span>★</span> Curse «Vlad Tepes' Curse»</li>
           <li><span>★</span> Divine Spear «Spear of the Non-Existent God»</li>
         </ul>
-        <p>Багровое небо и алые ножи. Самая сложная стадия: три spell card подряд, плотные кольца и копья, летящие наперерез.</p>
+        <p data-i18n="st3.desc">A crimson sky and scarlet knives. Three Spell Cards in a row, tight rings and spears flying across your path.</p>
+      </article>
+
+      <article class="stage stage--voile">
+        <header>
+          <span class="stage__no">STAGE 4</span>
+          <h3 data-i18n="st4.title">Voile Library</h3>
+          <p class="stage__boss" data-i18n="st4.boss">Boss: Patchouli Knowledge — The Unmoving Great Library</p>
+        </header>
+        <a href="screenshots/stage4.png" title="Open screenshot">
+          <img src="screenshots/stage4.png" width="1320" height="880" loading="lazy" data-i18n-alt="st4.alt" alt="Stage 4: violet bullets and bookshelves of the Voile Library">
+        </a>
+        <ul class="spells">
+          <li><span>★</span> Fire Sign «Agni Shine»</li>
+          <li><span>★</span> Sun Sign «Royal Flare»</li>
+          <li><span>★</span> Five Elements «Philosopher's Stone»</li>
+        </ul>
+        <p data-i18n="st4.desc">A library where every book is a spell. Fire signs, solar flares and all five elements at once.</p>
+      </article>
+
+      <article class="stage stage--clock">
+        <header>
+          <span class="stage__no">STAGE 5</span>
+          <h3 data-i18n="st5.title">Clock Tower</h3>
+          <p class="stage__boss" data-i18n="st5.boss">Boss: Sakuya Izayoi — Perfect and Elegant Maid</p>
+        </header>
+        <a href="screenshots/stage5.png" title="Open screenshot">
+          <img src="screenshots/stage5.png" width="1320" height="880" loading="lazy" data-i18n-alt="st5.alt" alt="Stage 5: silver knives and clock faces in front of the clock tower">
+        </a>
+        <ul class="spells">
+          <li><span>★</span> Illusion Sign «Jack the Ripper»</li>
+          <li><span>★</span> Time Sign «Sakuya's World»</li>
+          <li><span>★</span> Silver Sign «Silver Bound»</li>
+        </ul>
+        <p data-i18n="st5.desc">Midnight in the tower of stopped time. Silver knives, clock faces and a world where time stands still.</p>
+      </article>
+
+      <article class="stage stage--extra">
+        <header>
+          <span class="stage__no">STAGE 6</span>
+          <h3 data-i18n="st6.title">Forbidden Game</h3>
+          <p class="stage__boss" data-i18n="st6.boss">Boss: Flandre Scarlet — Diabolic Wave</p>
+        </header>
+        <a href="screenshots/stage6.png" title="Open screenshot">
+          <img src="screenshots/stage6.png" width="1320" height="880" loading="lazy" data-i18n-alt="st6.alt" alt="Stage 6: crystal and crimson bullets around Flandre in the basement">
+        </a>
+        <ul class="spells">
+          <li><span>★</span> Taboo «Four of a Kind»</li>
+          <li><span>★</span> Taboo «Kagome, Kagome»</li>
+          <li><span>★</span> Taboo «Maze of Love»</li>
+          <li><span>★</span> QED «477»</li>
+        </ul>
+        <p data-i18n="st6.desc">The last game behind the mansion door. Four taboo cards, crystal wings and QED «477» as the final trial.</p>
       </article>
     </div>
   </div>
 </section>
 
-<section class="section section--alt" id="gallery">
+<section class="section" id="gallery">
   <div class="wrap">
-    <h2><span class="prompt">$</span> Галерея</h2>
+    <h2><span class="prompt">$</span> <span data-i18n="gallery.title">Gallery</span></h2>
     <div class="gallery">
       <figure>
-        <a href="screenshots/select.png"><img src="screenshots/select.png" width="1320" height="880" loading="lazy" alt="Экран выбора уровня с тремя карточками стадий и рекордами"></a>
-        <figcaption>Выбор уровня</figcaption>
+        <a href="screenshots/char.png"><img src="screenshots/char.png" width="1320" height="880" loading="lazy" data-i18n-alt="gal1.alt" alt="Character and skill select with three heroines and four skills"></a>
+        <figcaption data-i18n="gal1.cap">Choose a heroine and a skill</figcaption>
       </figure>
       <figure>
-        <a href="screenshots/intro.png"><img src="screenshots/intro.png" width="1320" height="880" loading="lazy" alt="Заставка стадии: карточка босса Хон Мэйлин и список её spell cards"></a>
-        <figcaption>Заставка стадии</figcaption>
+        <a href="screenshots/select.png"><img src="screenshots/select.png" width="1320" height="880" loading="lazy" data-i18n-alt="gal2.alt" alt="Stage select with six stage cards and high scores"></a>
+        <figcaption data-i18n="gal2.cap">Stage select — one of six stages</figcaption>
       </figure>
       <figure>
-        <a href="screenshots/howto.png"><img src="screenshots/howto.png" width="1320" height="880" loading="lazy" alt="Экран «Как играть» со списком правил и управления"></a>
-        <figcaption>Как играть</figcaption>
+        <a href="screenshots/intro.png"><img src="screenshots/intro.png" width="1320" height="880" loading="lazy" data-i18n-alt="gal3.alt" alt="Stage intro card with Flandre Scarlet's portrait, title and quote"></a>
+        <figcaption data-i18n="gal3.cap">Stage intro before a boss</figcaption>
       </figure>
       <figure>
-        <a href="screenshots/stage3.png"><img src="screenshots/stage3.png" width="1320" height="880" loading="lazy" alt="Третья стадия: алые пули на фоне багровой луны и замка"></a>
-        <figcaption>Стадия 3: Багровая луна</figcaption>
+        <a href="screenshots/howto.png"><img src="screenshots/howto.png" width="1320" height="880" loading="lazy" data-i18n-alt="gal4.alt" alt="How to Play screen with the goal, controls and tips"></a>
+        <figcaption data-i18n="gal4.cap">How to Play</figcaption>
       </figure>
       <figure>
-        <a href="screenshots/results.png"><img src="screenshots/results.png" width="1320" height="880" loading="lazy" alt="Экран результатов стадии со статистикой и новым рекордом"></a>
-        <figcaption>Итоги стадии</figcaption>
+        <a href="screenshots/results.png"><img src="screenshots/results.png" width="1320" height="880" loading="lazy" data-i18n-alt="gal5.alt" alt="Stage results screen with score, graze, time, Spell Cards and menu options"></a>
+        <figcaption data-i18n="gal5.cap">Stage results</figcaption>
       </figure>
       <figure>
-        <a href="screenshots/ending.png"><img src="screenshots/ending.png" width="1320" height="880" loading="lazy" alt="Финальный экран с логотипом, текстом концовки и всеми персонажами"></a>
-        <figcaption>Концовка</figcaption>
+        <a href="screenshots/gameover.png"><img src="screenshots/gameover.png" width="1320" height="880" loading="lazy" data-i18n-alt="gal6.alt" alt="Game over screen with run statistics and retry options"></a>
+        <figcaption data-i18n="gal6.cap">Game over</figcaption>
+      </figure>
+      <figure>
+        <a href="screenshots/ending.png"><img src="screenshots/ending.png" width="1320" height="880" loading="lazy" data-i18n-alt="gal7.alt" alt="Ending screen with the whole cast, ending lines and the thank-you note"></a>
+        <figcaption data-i18n="gal7.cap">Ending</figcaption>
       </figure>
     </div>
   </div>
 </section>
 
-<section class="section" id="controls">
+<section class="section section--alt" id="controls">
   <div class="wrap">
-    <h2><span class="prompt">$</span> Управление</h2>
+    <h2><span class="prompt">$</span> <span data-i18n="controls.title">Controls</span></h2>
     <div class="controls">
       <table class="keys">
         <thead>
-          <tr><th>Клавиши</th><th>Действие</th></tr>
+          <tr><th data-i18n="ctrl.th_keys">Keys</th><th data-i18n="ctrl.th_action">Action</th></tr>
         </thead>
         <tbody>
-          <tr><td><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Движение. Удерживай клавишу для плавного полёта.</td></tr>
-          <tr><td><kbd>Z</kbd> или <kbd>Пробел</kbd></td><td>Переключить фокус: медленно, зато видно хитбокс и удобнее проходить щели.</td></tr>
-          <tr><td><kbd>X</kbd></td><td>Бомба: очищает экран от пуль, бьёт врагов и даёт неуязвимость.</td></tr>
-          <tr><td><kbd>P</kbd> / <kbd>Esc</kbd></td><td>Пауза. Во время игры <kbd>Esc</kbd> также открывает меню паузы.</td></tr>
-          <tr><td><kbd>Enter</kbd> / <kbd>Z</kbd> / <kbd>Пробел</kbd></td><td>Подтвердить, пропустить диалог или заставку.</td></tr>
-          <tr><td><kbd>W</kbd> <kbd>S</kbd> / стрелки</td><td>Навигация по меню. В выборе уровня <kbd>1</kbd>–<kbd>3</kbd> — быстрый старт.</td></tr>
+          <tr>
+            <td data-i18n="c1.k"><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td>
+            <td data-i18n="c1.a">Move. Hold a key for smooth flight.</td>
+          </tr>
+          <tr>
+            <td data-i18n="c2.k"><kbd>Z</kbd> or <kbd>Space</kbd></td>
+            <td data-i18n="c2.a">Toggle focus: slower, with a visible hitbox, easier to thread gaps.</td>
+          </tr>
+          <tr>
+            <td data-i18n="c3.k"><kbd>X</kbd></td>
+            <td data-i18n="c3.a">Bomb: clears bullets, damages enemies and grants brief invulnerability.</td>
+          </tr>
+          <tr>
+            <td data-i18n="c4.k"><kbd>C</kbd></td>
+            <td data-i18n="c4.a">Use your heroine's skill. It is ready as soon as the cooldown bar fills.</td>
+          </tr>
+          <tr>
+            <td data-i18n="c5.k"><kbd>P</kbd> / <kbd>Esc</kbd></td>
+            <td data-i18n="c5.a">Pause; in play <kbd>Esc</kbd> also opens the pause menu.</td>
+          </tr>
+          <tr>
+            <td data-i18n="c6.k"><kbd>Enter</kbd> / <kbd>Z</kbd> / <kbd>Space</kbd></td>
+            <td data-i18n="c6.a">Confirm, skip dialogue or the stage intro.</td>
+          </tr>
+          <tr>
+            <td data-i18n="c7.k"><kbd>M</kbd></td>
+            <td data-i18n="c7.a">Turn music and sound effects on or off.</td>
+          </tr>
+          <tr>
+            <td data-i18n="c8.k"><kbd>L</kbd></td>
+            <td data-i18n="c8.a">Switch language on the title screen: English → 中文 → Русский.</td>
+          </tr>
+          <tr>
+            <td data-i18n="c9.k"><kbd>W</kbd> <kbd>S</kbd> / arrows, <kbd>A</kbd> <kbd>D</kbd></td>
+            <td data-i18n="c9.a">Menu navigation. In stage select <kbd>1</kbd>–<kbd>6</kbd> starts a stage instantly; in character select <kbd>A</kbd>/<kbd>D</kbd> switch columns.</td>
+          </tr>
         </tbody>
       </table>
       <aside class="tips">
-        <h3>Совет от Рейму</h3>
+        <h3 data-i18n="tips.title">Tips from Reimu</h3>
         <ul>
-          <li><strong>Стрельба идёт сама.</strong> Сосредоточься на пулях и держи <kbd>Shift</kbd>-подобный фокус под большой палец — <kbd>Z</kbd>.</li>
-          <li><strong>Graze.</strong> Пролетая вплотную к пуле, получаешь очки и счётчик graze — но не жизни.</li>
-          <li><strong>Spell Card.</strong> Победи фазу босса, ни разу не попав под удар, — получишь крупный бонус и звёздочку в итогах.</li>
-          <li><strong>Красные P</strong> повышают силу выстрелов (до 4 уровня), <strong>синие ромбы</strong> дают очки.</li>
-          <li>Работает и на русской раскладке: <kbd>Ц</kbd><kbd>Ф</kbd><kbd>Ы</kbd><kbd>В</kbd> двигают, <kbd>Я</kbd> — фокус, <kbd>Ч</kbd> — бомба.</li>
+          <li data-i18n="tips1"><strong>Shooting is automatic.</strong> Focus on the bullets and hold focus under your thumb — <kbd>Z</kbd>.</li>
+          <li data-i18n="tips2"><strong>Graze.</strong> Skimming past a bullet earns points and graze count — but not lives.</li>
+          <li data-i18n="tips3"><strong>Spell Card.</strong> Beat a boss phase without getting hit to earn a big bonus and a star in the results.</li>
+          <li data-i18n="tips4"><strong>Red P</strong> raises shot power (up to level 4), <strong>blue diamonds</strong> give points.</li>
+          <li data-i18n="tips5"><strong>Bombs and skills.</strong> A bomb (<kbd>X</kbd>) clears the screen and makes you invulnerable; a skill (<kbd>C</kbd>) recharges. Don't hoard them — surviving a dense wave is worth more.</li>
+          <li data-i18n="tips6">The Russian layout works too: <kbd>Ц</kbd><kbd>Ф</kbd><kbd>Ы</kbd><kbd>В</kbd> move, <kbd>Я</kbd> — focus, <kbd>Ч</kbd> — bomb, <kbd>С</kbd> — skill.</li>
         </ul>
       </aside>
     </div>
   </div>
 </section>
 
-<section class="section section--alt" id="run">
+<section class="section" id="run">
   <div class="wrap">
-    <h2><span class="prompt">$</span> Как запустить</h2>
+    <h2><span class="prompt">$</span> <span data-i18n="run.title">How to run</span></h2>
     <div class="run">
-      <div class="run__terminal" role="img" aria-label="Пример запуска в терминале">
+      <div class="run__terminal" role="img" aria-label="Example terminal session">
         <div class="term__bar"><i></i><i></i><i></i><span>bash — 120×40</span></div>
 <pre><code><span class="c-p">$</span> git clone https://github.com/familychores/touhou-terminal.git
 <span class="c-p">$</span> cd touhou-terminal
 <span class="c-p">$</span> python3 touhou.py
 
-<span class="c-g"># сразу с нужной стадии, без меню</span>
-<span class="c-p">$</span> python3 touhou.py --stage 2
+<span class="c-g"># jump straight to stage 5 as Sakuya with Time Stop</span>
+<span class="c-p">$</span> python3 touhou.py --stage 5 --character sakuya --skill timestop
 
-<span class="c-g"># сбросить рекорды и сохранение</span>
+<span class="c-g"># interface language, no music or SFX</span>
+<span class="c-p">$</span> python3 touhou.py --lang ru --no-music --no-sfx
+
+<span class="c-g"># reset scores, progress and settings</span>
 <span class="c-p">$</span> python3 touhou.py --reset-save</code></pre>
       </div>
       <div class="run__notes">
-        <h3>Что нужно</h3>
+        <h3 data-i18n="req.title">What you need</h3>
         <ul>
-          <li><strong>Python 3.14+</strong> — больше ничего устанавливать не надо.</li>
-          <li><strong>Настоящий терминал</strong> с поддержкой 24-битного цвета (truecolor): kitty, WezTerm, Alacritty, Foot, Konsole, GNOME Terminal, Windows Terminal и другие.</li>
-          <li><strong>Шрифт</strong> с полублоками <code>▀</code> и кириллицей — подойдёт любой моноширинный вроде JetBrains Mono, Cascadia Code, DejaVu Sans Mono.</li>
-          <li><strong>Окно</strong> не меньше 80×26 символов; лучше всего — 120×40 и больше. При изменении размера окна игра подстраивается на лету.</li>
+          <li data-i18n="req1"><strong>Python 3.14+</strong> — nothing else to install.</li>
+          <li data-i18n="req2"><strong>A real terminal</strong> with 24-bit colour (truecolor): kitty, WezTerm, Alacritty, Foot, Konsole, GNOME Terminal, Windows Terminal and others.</li>
+          <li data-i18n="req3"><strong>A font</strong> with half-blocks <code>▀</code> and CJK/Cyrillic glyphs — any monospace family such as JetBrains Mono, Cascadia Code or DejaVu Sans Mono will do.</li>
+          <li data-i18n="req4"><strong>A window</strong> of at least 80×26 cells; 120×40 or bigger is best. The game adapts live when you resize.</li>
+          <li data-i18n="req5"><strong>Audio (optional).</strong> Needs <code>ffplay</code>, <code>pw-play</code> or <code>paplay</code>; without one the game runs silently. Set <code>TOUHOU_AUDIO_PLAYER</code> to pick a different player.</li>
         </ul>
-        <h3>Ключи командной строки</h3>
+        <h3 data-i18n="cli.title">Command-line flags</h3>
         <table class="keys keys--small">
           <tbody>
-            <tr><td><code>--stage N</code></td><td>сразу начать со стадии 1–3</td></tr>
-            <tr><td><code>--reset-save</code></td><td>сбросить рекорды и прогресс</td></tr>
-            <tr><td><code>--save-file PATH</code></td><td>свой файл сохранения</td></tr>
-            <tr><td><code>--seed N</code></td><td>фиксированный seed случайности</td></tr>
-            <tr><td><code>--version</code></td><td>показать версию</td></tr>
+            <tr><td><code>--stage N</code></td><td data-i18n="cli.stage">start directly on stage 1–6 (skips the menu)</td></tr>
+            <tr><td><code>--lang CODE</code></td><td data-i18n="cli.lang">interface language: en (default), zh or ru</td></tr>
+            <tr><td><code>--character NAME</code></td><td data-i18n="cli.character">heroine: reimu, marisa or sakuya</td></tr>
+            <tr><td><code>--skill NAME</code></td><td data-i18n="cli.skill">skill: orb, spark, timestop or slash</td></tr>
+            <tr><td><code>--no-music</code></td><td data-i18n="cli.no_music">start without music</td></tr>
+            <tr><td><code>--no-sfx</code></td><td data-i18n="cli.no_sfx">start without sound effects</td></tr>
+            <tr><td><code>--reset-save</code></td><td data-i18n="cli.reset_save">reset high scores, progress and settings</td></tr>
+            <tr><td><code>--save-file PATH</code></td><td data-i18n="cli.save_file">use a custom save file</td></tr>
+            <tr><td><code>--seed N</code></td><td data-i18n="cli.seed">fixed random seed</td></tr>
+            <tr><td><code>--version</code></td><td data-i18n="cli.version">show the version</td></tr>
           </tbody>
         </table>
-        <p class="muted">Рекорды хранятся в <code>~/.config/touhou-terminal/save.json</code>.</p>
+        <p class="muted" data-i18n="cli.saved">Scores, language, mute state, heroine and skill are stored in <code>~/.config/touhou-terminal/save.json</code>.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section class="section" id="under-the-hood">
+<section class="section section--alt" id="under-the-hood">
   <div class="wrap">
-    <h2><span class="prompt">$</span> Как это устроено</h2>
+    <h2><span class="prompt">$</span> <span data-i18n="under.title">How it works</span></h2>
     <div class="cards cards--3">
       <article class="card">
-        <h3>Рендер</h3>
-        <p><code>game/engine.py</code> держит кадровый буфер из пикселей и текстовый слой. Перед выводом он склеивает их в строки, где каждая ячейка — символ <code>▀</code> с цветом текста и фона. Неизменившиеся строки не перерисовываются.</p>
+        <h3 data-i18n="u1.t">Rendering</h3>
+        <p data-i18n="u1.b"><code>game/engine.py</code> keeps a pixel frame buffer and a text layer. Before output it merges them into rows where every cell is a <code>▀</code> with text and background colours. Unchanged rows are not redrawn.</p>
       </article>
       <article class="card">
-        <h3>Геймплей</h3>
-        <p><code>game/play.py</code> — 60 шагов в секунду: движение игрока, автоогонь, генерация пуль по паттернам, graze, столкновения, бомбы и фазы боссов. <code>game/stages.py</code> описывает волны и spell cards.</p>
+        <h3 data-i18n="u2.t">Gameplay</h3>
+        <p data-i18n="u2.b"><code>game/play.py</code> runs 60 steps per second: player movement, auto-fire, pattern-driven bullets, grazing, collisions, bombs, skills and boss phases. <code>game/stages.py</code> describes the six stages, waves and Spell Cards.</p>
       </article>
       <article class="card">
-        <h3>Спрайты и шрифт</h3>
-        <p><code>game/core.py</code> — пиксельный шрифт 5×7 для логотипов и «STAGE N», а также спрайты Рейму, Чирно, Мэйлин, Ремилии и фей, нарисованные вручную по пикселям.</p>
+        <h3 data-i18n="u3.t">Heroines &amp; skills</h3>
+        <p data-i18n="u3.b"><code>game/chars.py</code> defines the three playable girls with their own shot spreads, bombs and sprites, plus four skills with cooldowns.</p>
       </article>
       <article class="card">
-        <h3>Фоны</h3>
-        <p><code>game/background.py</code> рисует ночное небо, луну с ореолом, туман, сад и замок процедурно: градиенты, частицы и мягкие круги — всё в реальном времени.</p>
+        <h3 data-i18n="u4.t">Sprites, font &amp; backgrounds</h3>
+        <p data-i18n="u4.b"><code>game/core.py</code> holds the 5×7 pixel font and hand-drawn sprites of the heroines, bosses and fairies. <code>game/background.py</code> draws the night sky, moon, mist, garden, library, clock tower and basement procedurally.</p>
       </article>
       <article class="card">
-        <h3>Бот и скриншоты</h3>
-        <p><code>tools/bot.py</code> — эвристический бот: им проверяется проходимость стадий. <code>tools/capture.py</code> и <code>tools/make_gif.py</code> собирают PNG и GIF из настоящих кадров движка.</p>
+        <h3 data-i18n="u5.t">Chiptune &amp; sound</h3>
+        <p data-i18n="u5.b"><code>game/music.py</code> synthesizes square, triangle and noise waves into a WAV cache and feeds an external player. <code>game/soundtrack.py</code> holds 13 original tracks, and <code>game/i18n.py</code> holds the English, Chinese and Russian strings.</p>
       </article>
       <article class="card">
-        <h3>Тесты</h3>
-        <p><code>python3 -m unittest discover -s tests</code> — 63 теста: шрифт, спрайты, физика пуль, столкновения, фазы боссов, сохранения, сценарии меню, pty-запуск и прохождение всех трёх стадий ботом.</p>
+        <h3 data-i18n="u6.t">Bot, screenshots &amp; tests</h3>
+        <p data-i18n="u6.b"><code>tools/bot.py</code> proves all six stages are clearable. <code>tools/capture.py</code> and <code>tools/make_gif.py</code> build PNGs and GIFs from real engine frames. <code>python3 -m unittest discover -s tests</code> runs 88 tests.</p>
       </article>
     </div>
   </div>
 </section>
 
-<section class="section section--alt" id="faq">
+<section class="section" id="faq">
   <div class="wrap wrap--narrow">
-    <h2><span class="prompt">$</span> Вопросы и ответы</h2>
+    <h2><span class="prompt">$</span> <span data-i18n="faq.title">Questions &amp; answers</span></h2>
     <details open>
-      <summary>Почему картинка выглядит как пиксель-арт, если это терминал?</summary>
-      <p>Каждый символ <code>▀</code> (верхний полублок) занимает две вертикальные точки: верхняя половина окрашивается цветом символа, нижняя — цветом фона. Получается растр с вдвое большим вертикальным разрешением, чем у обычного текста, и полноценным 24-битным цветом. Текстовый слой рисуется обычными буквами поверх той же сетки.</p>
+      <summary data-i18n="q1">Why does it look like pixel art if it's a terminal?</summary>
+      <p data-i18n="a1">Each <code>▀</code> (upper half block) covers two vertical dots: the top half takes the text colour and the bottom half the background colour. That doubles the vertical resolution and, with 24-bit colour, gives a full pixel-art picture. The text layer is drawn on the same grid with ordinary letters.</p>
     </details>
     <details>
-      <summary>Можно ли играть в стандартном терминале без truecolor?</summary>
-      <p>Игра рассчитана на 24-битный цвет (<code>COLORTERM=truecolor</code>). В терминале, который понимает только 256 цветов, картинка сильно потеряет в качестве, а на очень старых эмуляторах может выглядеть некорректно.</p>
+      <summary data-i18n="q2">Can I play in a terminal without truecolor?</summary>
+      <p data-i18n="a2">The game expects 24-bit colour (<code>COLORTERM=truecolor</code>). On a 256-colour terminal the picture loses a lot of quality, and very old emulators may render it incorrectly.</p>
     </details>
     <details>
-      <summary>Есть ли музыка и звук?</summary>
-      <p>Нет — звук в терминале отключён намеренно. Зато есть анимации, вспышки, тряска экрана и тосты.</p>
+      <summary data-i18n="q3">Is there music and sound?</summary>
+      <p data-i18n="a3">Yes! All 13 tracks and 21 sound effects are synthesized in pure Python and played through <code>ffplay</code>, <code>pw-play</code> or <code>paplay</code>. No ZUN melodies or ripped assets are used. Press <kbd>M</kbd> to mute, or launch with <code>--no-music</code> / <code>--no-sfx</code>. If no player is found, the game simply runs silently.</p>
     </details>
     <details>
-      <summary>Насколько сложная игра?</summary>
-      <p>Первая стадия спокойно проходится с первого-второго раза. Вторая требует привыкнуть к смене цветов и направлений. Третья — настоящий вызов: три spell card и плотные залпы, но с бомбами и фокусом она проходима.</p>
+      <summary data-i18n="q4">Which languages are supported?</summary>
+      <p data-i18n="a4">English by default, plus 中文 and Русский: press <kbd>L</kbd> on the title screen, pick the Language menu item, or pass <code>--lang</code>. Menus, HUD, dialogues and docs are translated; Spell Card names stay in English like in the original.</p>
     </details>
     <details>
-      <summary>Игра сохраняет прогресс?</summary>
-      <p>Да: рекорды по стадиям, число прохождений и лучший общий счёт лежат в <code>~/.config/touhou-terminal/save.json</code>. Сбросить их можно ключом <code>--reset-save</code>.</p>
+      <summary data-i18n="q5">Who can I play as, and what skills are there?</summary>
+      <p data-i18n="a5">Reimu, Marisa and Sakuya — each with her own shot spread, sprite and bomb. Four selectable skills with cooldowns: Homing Amulet, Mini Spark, Time Stop and Soul Slash.</p>
     </details>
     <details>
-      <summary>Это официальная игра Touhou Project?</summary>
-      <p>Нет. Это некоммерческая фанатская работа по мотивам Touhou Project. Все права на оригинальные персонажи и мир принадлежат ZUN / Team Shanghai Alice.</p>
+      <summary data-i18n="q6">How hard is the game?</summary>
+      <p data-i18n="a6">Stage 1 usually falls on the first or second try. Later stages get denser: the library, the clock tower and especially the five-phase, four-Spell-Card “Forbidden Game”. With bombs, skills and focus all six stages are clearable — the bot proves it.</p>
+    </details>
+    <details>
+      <summary data-i18n="q7">Does the game save progress?</summary>
+      <p data-i18n="a7">Yes: per-stage high scores, clear counts, the overall best score, language, mute state, heroine and skill live in <code>~/.config/touhou-terminal/save.json</code>. Reset them with <code>--reset-save</code>.</p>
+    </details>
+    <details>
+      <summary data-i18n="q8">Is this an official Touhou Project game?</summary>
+      <p data-i18n="a8">No. This is a non-commercial fan work inspired by Touhou Project. All rights to the original characters and world belong to ZUN / Team Shanghai Alice.</p>
     </details>
   </div>
 </section>
@@ -304,17 +467,445 @@
 
 <footer class="footer">
   <div class="wrap">
-    <p class="footer__logo"><span class="logo-pink">TOUHOU</span> <span class="logo-cyan">TERMINAL</span> <span class="muted">v1.0.0</span></p>
-    <p>Фанатская игра по мотивам Touhou Project. Touhou Project принадлежит ZUN / Team Shanghai Alice. Проект некоммерческий и не связан с правообладателями.</p>
+    <p class="footer__logo"><span class="logo-pink">TOUHOU</span> <span class="logo-cyan">TERMINAL</span> <span class="muted">v2.0.0</span></p>
+    <p data-i18n="footer.tagline">A fan game inspired by Touhou Project. Touhou Project belongs to ZUN / Team Shanghai Alice. This project is non-commercial and not affiliated with the rights holders.</p>
     <p class="footer__links">
-      <a href="https://github.com/familychores/touhou-terminal" rel="noopener">Исходный код на GitHub</a>
+      <a href="https://github.com/familychores/touhou-terminal" rel="noopener" data-i18n="footer.src">Source on GitHub</a>
       <span class="muted">·</span>
-      <a href="https://github.com/familychores/touhou-terminal/blob/main/LICENSE" rel="noopener">Лицензия MIT</a>
+      <a href="https://github.com/familychores/touhou-terminal/blob/main/LICENSE" rel="noopener" data-i18n="footer.lic">MIT License</a>
       <span class="muted">·</span>
-      <span>Сделано с любовью к данмаку и терминалам</span>
+      <span data-i18n="footer.made">Made with love for danmaku and terminals</span>
     </p>
   </div>
 </footer>
 
+<script>
+(function () {
+  "use strict";
+  var META = {
+    en: {
+      title: "Touhou Terminal — bullet hell in your terminal",
+      desc: "Touhou Terminal is a fan-made Touhou-style bullet hell that runs right in your terminal: six stages, three playable girls, four skills, Spell Cards and original chiptune music drawn with half-block pixels."
+    },
+    ru: {
+      title: "Touhou Terminal — данмаку в твоём терминале",
+      desc: "Touhou Terminal — фанатская данмаку-игра в духе Touhou Project прямо в терминале: шесть стадий, три героини, четыре умения, Spell Cards, оригинальный чиптюн и пиксельная графика на полублоках."
+    },
+    zh: {
+      title: "Touhou Terminal — 终端里的弹幕地狱",
+      desc: "Touhou Terminal 是一款在终端中运行的东方风格同人弹幕游戏：六个关卡、三位可选主角、四种技能、符卡与原创芯片音乐，全部用半块字符以真彩色绘制。"
+    }
+  };
+
+  var DICT = {
+    ru: {
+      "hero.kicker": "фанатская игра · данмаку в терминале · python 3",
+      "hero.tagline": "~ данмаку в твоём терминале ~",
+      "hero.lead": "Шесть стадий, шесть боссов, три играбельные героини, четыре умения и собственный чиптюн-саундтрек — всё нарисовано полублоками <code>▀</code> в настоящем 24-битном цвете. Без движка, без картинок, без зависимостей: только Python и твой терминал.",
+      "hero.btn_run": "Как запустить",
+      "hero.btn_controls": "Управление",
+      "hero.shot_alt": "Титульный экран Touhou Terminal: пиксельный логотип на фоне ночного неба, Рейму и Ремилия по бокам, меню по центру",
+      "hero.caption": "Так выглядит игра в терминале 120×40 (шрифт 11×22 px)",
+
+      "features.title": "Что внутри",
+      "f1.t": "Пиксели из полублоков",
+      "f1.b": "Каждый символ <code>▀</code> — это два пикселя по вертикали: верхний красится цветом текста, нижний — цветом фона. Экран 72×80 «пикселей» превращается в 120×40 ячеек терминала.",
+      "f2.t": "60 Гц физика, 30 fps рендер",
+      "f2.b": "Логика идёт фиксированными шагами, а вывод в терминал — только изменившимися строками через ANSI-дифф. Никаких мерцаний и лишних байтов.",
+      "f3.t": "Настоящие механики данмаку",
+      "f3.b": "Фокус-режим с видимым хитбоксом, graze, бомбы, сила выстрелов до 4 уровня, бонусы за Spell Cards и отдельные рекорды для каждой стадии.",
+      "f4.t": "Три героини и четыре умения",
+      "f4.b": "Играй за Рейму, Марису или Сакуя: у каждой свой разброс выстрелов, спрайт и бомба. Выбери умение — самонаводящиеся амулеты, пробивающий луч, остановку времени или разрез, сносящий пули вокруг.",
+      "f5.t": "Свой чиптюн и звуки",
+      "f5.b": "13 треков и 21 звуковой эффект синтезируются прямо в Python: заставка, шесть стадий, четыре темы боссов, концовка и game over. Мелодии ZUN не используются. Звук отключается клавишей <kbd>M</kbd>, а без аудиоплеера игра тихо работает дальше.",
+      "f6.t": "Ноль зависимостей · три языка",
+      "f6.b": "Только стандартная библиотека Python 3.14: <code>termios</code>, <code>select</code>, <code>math</code>, <code>json</code>. Интерфейс на английском (по умолчанию), китайском и русском — переключается клавишей <kbd>L</kbd> в меню.",
+
+      "cast.title": "Героини и умения",
+      "cast.lead": "Выбери героиню и умение перед началом игры — или на экране выбора стадии. Каждая героиня стреляет и взрывает бомбу по-своему, а умение перезаряжается и спасает в трудный момент.",
+      "cast.chars": "Играбельные героини",
+      "cast.skills": "Умения на выбор",
+      "ch1.name": "Хакурей Рэйму",
+      "ch1.role": "Ровный веер выстрелов",
+      "ch1.bomb": "Бомба: Фантазм-печать",
+      "ch2.name": "Мариса Кирисамэ",
+      "ch2.role": "Мощный узкий огонь",
+      "ch2.bomb": "Бомба: Мастер Спарк",
+      "ch3.name": "Сайка Идзаёй",
+      "ch3.role": "Быстрый веер ножей",
+      "ch3.bomb": "Бомба: Мир Сайки",
+      "sk1.name": "Амулет-самонавод",
+      "sk1.desc": "Выпускает самонаводящиеся амулеты по ближайшему врагу.",
+      "sk2.name": "Мини-Спарк",
+      "sk2.desc": "Пробивающий лазер прямо вперёд.",
+      "sk3.name": "Остановка времени",
+      "sk3.desc": "Замедляет врагов и пули на 2,5 секунды.",
+      "sk4.name": "Взмах души",
+      "sk4.desc": "Широкий удар: стирает пули рядом и ранит врагов.",
+
+      "demo.title": "Демо",
+      "demo.lead": "Бот играет начало первой стадии за Сакуя с остановкой времени: волны фей, диалог с Чирно и первые Spell Cards. GIF собран из настоящих кадров игры.",
+      "demo.alt": "Анимированная запись игры: титульный экран, заставка стадии, волны фей, умения и бой с Чирно",
+      "demo.caption": "Запись в окне 100×30, ускоренно",
+
+      "stages.title": "Шесть стадий — шесть боссов",
+      "stages.lead": "У каждой стадии свой фон, своя музыкальная тема, свой босс и собственные Spell Cards. Названия Spell Cards остаются английскими — как в оригинале.",
+      "st1.title": "Ледяной туман",
+      "st1.boss": "Босс: Чирно — Ледяная фея",
+      "st1.desc": "Снежная поляна, синие и голубые феи. Чирно осыпает игрока сосульками и замораживает пули на полпути, чтобы потом выпустить их веером.",
+      "st1.alt": "Первая стадия: синие пули-льдинки на фоне зимнего леса",
+      "st2.title": "Радужный сад",
+      "st2.boss": "Босс: Хон Мэйлин — Хранительница ворот особняка",
+      "st2.desc": "Ночной сад и радужные феи. Мэйлин крутит разноцветные вихри-колокольчики: пули меняют цвет и направление прямо на глазах.",
+      "st2.alt": "Вторая стадия: разноцветные пули и радужные феи в саду",
+      "st3.title": "Багровая луна",
+      "st3.boss": "Босс: Ремилия Скарлет — Алый дьявол",
+      "st3.desc": "Багровое небо и алые ножи. Три Spell Cards подряд, плотные кольца и копья, летящие наперерез.",
+      "st3.alt": "Третья стадия: плотный залп алых копий и ножей Ремилии на фоне багровой луны",
+      "st4.title": "Библиотека Вуаль",
+      "st4.boss": "Босс: Патчели Нолидж — Недвижимая великая библиотека",
+      "st4.desc": "Библиотека, где каждая книга — заклинание. Огненные знаки, солнечные вспышки и пять стихий разом.",
+      "st4.alt": "Четвёртая стадия: фиолетовые пули и книжные полки библиотеки Вуаль",
+      "st5.title": "Часовая башня",
+      "st5.boss": "Босс: Сайка Идзаёй — Идеальная и элегантная служанка",
+      "st5.desc": "Полночь в башне остановленного времени. Серебряные ножи, часы и мир, где время замирает.",
+      "st5.alt": "Пятая стадия: серебряные ножи и часы на фоне часовой башни",
+      "st6.title": "Запретная игра",
+      "st6.boss": "Босс: Фландре Скарлет — Дьявольская волна",
+      "st6.desc": "Последняя игра за дверью особняка. Четыре табу-карты, хрустальные крылья и QED «477» — финальное испытание.",
+      "st6.alt": "Шестая стадия: кристальные и алые пули вокруг Фландре в подземелье",
+
+      "gallery.title": "Галерея",
+      "gal1.cap": "Выбор героини и умения",
+      "gal1.alt": "Экран выбора героини и умения: три героини и четыре навыка",
+      "gal2.cap": "Выбор одной из шести стадий",
+      "gal2.alt": "Экран выбора стадии: шесть карточек с рекордами",
+      "gal3.cap": "Заставка перед боссом",
+      "gal3.alt": "Заставка стадии: портрет Фландре Скарлет, её титул и фраза",
+      "gal4.cap": "Как играть",
+      "gal4.alt": "Экран «Как играть» с целью, управлением и советами",
+      "gal5.cap": "Итоги стадии",
+      "gal5.alt": "Экран результатов со статистикой и пунктами меню",
+      "gal6.cap": "Поражение",
+      "gal6.alt": "Экран поражения со статистикой забега и вариантами повтора",
+      "gal7.cap": "Концовка",
+      "gal7.alt": "Экран концовки со всеми персонажами, текстом финала и благодарностью",
+
+      "controls.title": "Управление",
+      "ctrl.th_keys": "Клавиши",
+      "ctrl.th_action": "Действие",
+      "c1.k": "<kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>",
+      "c1.a": "Движение. Удерживай клавишу для плавного полёта.",
+      "c2.k": "<kbd>Z</kbd> или <kbd>Пробел</kbd>",
+      "c2.a": "Переключить фокус: медленнее, зато виден хитбокс и удобнее проходить щели.",
+      "c3.k": "<kbd>X</kbd>",
+      "c3.a": "Бомба: очищает экран от пуль, бьёт врагов и даёт неуязвимость.",
+      "c4.k": "<kbd>C</kbd>",
+      "c4.a": "Умение выбранной героини. Когда полоска готова, удар или помощь не заставят себя ждать.",
+      "c5.k": "<kbd>P</kbd> / <kbd>Esc</kbd>",
+      "c5.a": "Пауза; во время игры <kbd>Esc</kbd> тоже открывает меню паузы.",
+      "c6.k": "<kbd>Enter</kbd> / <kbd>Z</kbd> / <kbd>Пробел</kbd>",
+      "c6.a": "Подтвердить, пропустить диалог или заставку.",
+      "c7.k": "<kbd>M</kbd>",
+      "c7.a": "Включить или выключить музыку и звуки.",
+      "c8.k": "<kbd>L</kbd>",
+      "c8.a": "Переключить язык на титульном экране: English → 中文 → Русский.",
+      "c9.k": "<kbd>W</kbd> <kbd>S</kbd> / стрелки, <kbd>A</kbd> <kbd>D</kbd>",
+      "c9.a": "Навигация по меню. В выборе стадии <kbd>1</kbd>–<kbd>6</kbd> запускают стадию сразу, в выборе героини <kbd>A</kbd>/<kbd>D</kbd> переключают колонку.",
+      "tips.title": "Совет от Рейму",
+      "tips1": "<strong>Стрельба идёт сама.</strong> Сосредоточься на пулях и держи фокус под большим пальцем — <kbd>Z</kbd>.",
+      "tips2": "<strong>Graze.</strong> Пролетая вплотную к пуле, получаешь очки и счётчик graze — но не жизни.",
+      "tips3": "<strong>Spell Card.</strong> Победи фазу босса, ни разу не попав под удар, — получишь крупный бонус и звёздочку в итогах.",
+      "tips4": "<strong>Красные P</strong> повышают силу выстрелов (до 4 уровня), <strong>синие ромбы</strong> дают очки.",
+      "tips5": "<strong>Бомба и умение.</strong> Бомба (<kbd>X</kbd>) очищает экран и даёт неуязвимость, умение (<kbd>C</kbd>) перезаряжается. Не копи всё до последнего — плотный момент лучше пережить с запасом.",
+      "tips6": "Работает и на русской раскладке: <kbd>Ц</kbd><kbd>Ф</kbd><kbd>Ы</kbd><kbd>В</kbd> двигают, <kbd>Я</kbd> — фокус, <kbd>Ч</kbd> — бомба, <kbd>С</kbd> — умение.",
+
+      "run.title": "Как запустить",
+      "req.title": "Что нужно",
+      "req1": "<strong>Python 3.14+</strong> — больше ничего устанавливать не надо.",
+      "req2": "<strong>Настоящий терминал</strong> с поддержкой 24-битного цвета (truecolor): kitty, WezTerm, Alacritty, Foot, Konsole, GNOME Terminal, Windows Terminal и другие.",
+      "req3": "<strong>Шрифт</strong> с полублоками <code>▀</code> и иероглифами/кириллицей — подойдёт любой моноширинный вроде JetBrains Mono, Cascadia Code, DejaVu Sans Mono.",
+      "req4": "<strong>Окно</strong> не меньше 80×26 символов; лучше всего — 120×40 и больше. При изменении размера окна игра подстраивается на лету.",
+      "req5": "<strong>Звук (необязательно).</strong> Нужен <code>ffplay</code>, <code>pw-play</code> или <code>paplay</code>; без них игра работает молча. Другой плеер можно указать в <code>TOUHOU_AUDIO_PLAYER</code>.",
+      "cli.title": "Ключи командной строки",
+      "cli.stage": "сразу начать со стадии 1–6 (минуя меню)",
+      "cli.lang": "язык интерфейса: en (по умолчанию), zh или ru",
+      "cli.character": "героиня: reimu, marisa или sakuya",
+      "cli.skill": "умение: orb, spark, timestop или slash",
+      "cli.no_music": "запуск без музыки",
+      "cli.no_sfx": "запуск без звуковых эффектов",
+      "cli.reset_save": "сбросить рекорды, прогресс и настройки",
+      "cli.save_file": "свой файл сохранения",
+      "cli.seed": "фиксированный seed случайности",
+      "cli.version": "показать версию",
+      "cli.saved": "Рекорды, язык, звук, героиня и умение хранятся в <code>~/.config/touhou-terminal/save.json</code>.",
+
+      "under.title": "Как это устроено",
+      "u1.t": "Рендер",
+      "u1.b": "<code>game/engine.py</code> держит кадровый буфер из пикселей и текстовый слой. Перед выводом он склеивает их в строки, где каждая ячейка — символ <code>▀</code> с цветом текста и фона. Неизменившиеся строки не перерисовываются.",
+      "u2.t": "Геймплей",
+      "u2.b": "<code>game/play.py</code> — 60 шагов в секунду: движение игрока, автоогонь, пули по паттернам, graze, столкновения, бомбы, умения и фазы боссов. <code>game/stages.py</code> описывает шесть стадий, волны и Spell Cards.",
+      "u3.t": "Героини и умения",
+      "u3.b": "<code>game/chars.py</code> — три играбельные героини со своими веерами выстрелов, бомбами и спрайтами, а также четыре умения с перезарядкой.",
+      "u4.t": "Спрайты, шрифт и фоны",
+      "u4.b": "<code>game/core.py</code> — пиксельный шрифт 5×7 и нарисованные вручную спрайты героинь, боссов и фей. <code>game/background.py</code> процедурно рисует небо, луну, туман, сад, библиотеку, часовую башню и подземелье.",
+      "u5.t": "Чиптюн и звук",
+      "u5.b": "<code>game/music.py</code> синтезирует квадратные, треугольные и шумовые волны в WAV-кэш и передаёт их внешнему плееру. <code>game/soundtrack.py</code> хранит 13 оригинальных треков, <code>game/i18n.py</code> — строки на английском, китайском и русском.",
+      "u6.t": "Бот, скриншоты и тесты",
+      "u6.b": "<code>tools/bot.py</code> проверяет проходимость всех шести стадий. <code>tools/capture.py</code> и <code>tools/make_gif.py</code> собирают PNG и GIF из настоящих кадров движка. <code>python3 -m unittest discover -s tests</code> — 88 тестов.",
+
+      "faq.title": "Вопросы и ответы",
+      "q1": "Почему картинка выглядит как пиксель-арт, если это терминал?",
+      "a1": "Каждый символ <code>▀</code> (верхний полублок) занимает две вертикальные точки: верхняя половина окрашивается цветом символа, нижняя — цветом фона. Получается растр с вдвое большим вертикальным разрешением, чем у обычного текста, и полноценным 24-битным цветом. Текстовый слой рисуется обычными буквами поверх той же сетки.",
+      "q2": "Можно ли играть в терминале без truecolor?",
+      "a2": "Игра рассчитана на 24-битный цвет (<code>COLORTERM=truecolor</code>). В терминале, который понимает только 256 цветов, картинка сильно потеряет в качестве, а на очень старых эмуляторах может выглядеть некорректно.",
+      "q3": "Есть ли музыка и звук?",
+      "a3": "Да! 13 треков и 21 звуковой эффект синтезируются прямо в Python и проигрываются через <code>ffplay</code>, <code>pw-play</code> или <code>paplay</code>. Оригинальные мелодии и записи ZUN не используются. Нажми <kbd>M</kbd>, чтобы выключить звук, или запусти игру с <code>--no-music</code> / <code>--no-sfx</code>. Если плеер не найден, игра просто работает без звука.",
+      "q4": "Какие языки поддерживаются?",
+      "a4": "Английский по умолчанию, а также 中文 и русский: переключай клавишей <kbd>L</kbd> на титульном экране, через пункт меню языка или ключом <code>--lang</code>. Меню, HUD, диалоги и документация переведены; названия Spell Cards остаются английскими, как в оригинале.",
+      "q5": "За кого можно играть и какие есть умения?",
+      "a5": "Рейму, Мариса и Сакуя — у каждой свой разброс выстрелов, спрайт и бомба. Доступны четыре умения с перезарядкой: Амулет-самонавод, Мини-Спарк, Остановка времени и Взмах души.",
+      "q6": "Насколько сложная игра?",
+      "a6": "Первая стадия спокойно проходится с первого-второго раза. Дальше становится плотнее: библиотека, часовая башня и особенно «Запретная игра» с пятью фазами и четырьмя Spell Cards. Но с бомбами, умениями и фокусом проходимы все шесть стадий — бот это подтверждает.",
+      "q7": "Игра сохраняет прогресс?",
+      "a7": "Да: рекорды по стадиям, число прохождений, лучший счёт, язык, звук, выбранная героиня и умение лежат в <code>~/.config/touhou-terminal/save.json</code>. Сбросить их можно ключом <code>--reset-save</code>.",
+      "q8": "Это официальная игра Touhou Project?",
+      "a8": "Нет. Это некоммерческая фанатская работа по мотивам Touhou Project. Все права на оригинальные персонажи и мир принадлежат ZUN / Team Shanghai Alice.",
+
+      "footer.tagline": "Фанатская игра по мотивам Touhou Project. Touhou Project принадлежит ZUN / Team Shanghai Alice. Проект некоммерческий и не связан с правообладателями.",
+      "footer.src": "Исходный код на GitHub",
+      "footer.lic": "Лицензия MIT",
+      "footer.made": "Сделано с любовью к данмаку и терминалам"
+    },
+    zh: {
+      "hero.kicker": "同人游戏 · 终端弹幕 · Python 3",
+      "hero.tagline": "~ 终端里的弹幕地狱 ~",
+      "hero.lead": "六个关卡、六位首领、三位可选主角、四种技能，还有原创芯片音乐——全部用半块字符 <code>▀</code> 以真彩色绘制。没有游戏引擎，没有图片素材，没有第三方依赖：只需要 Python 和你的终端。",
+      "hero.btn_run": "如何运行",
+      "hero.btn_controls": "操作方式",
+      "hero.shot_alt": "Touhou Terminal 标题画面：夜空下的像素风标志，两侧是灵梦与蕾米莉亚，中央是菜单",
+      "hero.caption": "在 120×40 的终端中运行的样子（字号 11×22 px）",
+
+      "features.title": "里面有什么",
+      "f1.t": "半块字符像素画",
+      "f1.b": "每个 <code>▀</code> 同时表示上下两个像素：上半用文字颜色，下半用背景色。72×80 的“像素屏”正好铺满 120×40 的终端字符格。",
+      "f2.t": "60 Hz 物理，30 fps 渲染",
+      "f2.b": "逻辑按固定步长推进，输出只通过 ANSI 差分重绘变化的行，画面不闪烁，也不浪费带宽。",
+      "f3.t": "正统弹幕玩法",
+      "f3.b": "低速聚焦时显示判定点，还有擦弹、符卡、炸弹、最高 4 级的火力，以及每个关卡各自的最高分记录。",
+      "f4.t": "三位主角与四种技能",
+      "f4.b": "可选博丽灵梦、雾雨魔理沙或十六夜咲夜：每位主角都有独特的弹幕分布、立绘与炸弹。技能同样可选——追踪御札、贯穿魔炮、时间停止，或清除周围子弹的断魂斩。",
+      "f5.t": "原创芯片音乐与音效",
+      "f5.b": "13 首曲目与 21 种音效全部由 Python 实时合成：标题画面、六个关卡、四首首领曲、结局与游戏结束。不使用 ZUN 的原曲。按 <kbd>M</kbd> 可静音；没有播放器时游戏会自动静默运行。",
+      "f6.t": "零依赖 · 三种语言",
+      "f6.b": "只使用 Python 3.14 标准库：<code>termios</code>、<code>select</code>、<code>math</code>、<code>json</code>。界面支持英文（默认）、中文与俄文，在标题画面按 <kbd>L</kbd> 切换。",
+
+      "cast.title": "主角与技能",
+      "cast.lead": "开始游戏前（或在选关画面）挑选主角和技能。每位主角的射击方式与炸弹各不相同；技能有冷却时间，却能在关键时刻救命。",
+      "cast.chars": "可选主角",
+      "cast.skills": "可选技能",
+      "ch1.name": "博丽灵梦",
+      "ch1.role": "均衡的直线弹幕",
+      "ch1.bomb": "炸弹：梦想封印",
+      "ch2.name": "雾雨魔理沙",
+      "ch2.role": "高威力窄射角",
+      "ch2.bomb": "炸弹：极限火花",
+      "ch3.name": "十六夜咲夜",
+      "ch3.role": "高速广角飞刀",
+      "ch3.bomb": "炸弹：咲夜的世界",
+      "sk1.name": "追踪御札",
+      "sk1.desc": "向最近的敌人发射追踪御札。",
+      "sk2.name": "迷你魔炮",
+      "sk2.desc": "向前方发射贯穿激光。",
+      "sk3.name": "时间停止",
+      "sk3.desc": "令敌人与子弹减速 2.5 秒。",
+      "sk4.name": "断魂斩",
+      "sk4.desc": "大范围斩击：清除周围子弹并伤害敌人。",
+
+      "demo.title": "演示",
+      "demo.lead": "机器人用咲夜和时间停止游玩第一关开头：妖精波次、与琪露诺的对话，以及前两张符卡。动图全部截取自游戏实时画面。",
+      "demo.alt": "游戏动图：标题画面、关卡开场、妖精波次、技能与琪露诺的战斗",
+      "demo.caption": "100×30 终端录制，已加速",
+
+      "stages.title": "六个关卡，六位首领",
+      "stages.lead": "每个关卡都有自己的背景、主题曲、首领与专属符卡。符卡名称和原作一样保留英文。",
+      "st1.title": "冰之雾",
+      "st1.boss": "首领：琪露诺 — 冰之妖精",
+      "st1.desc": "雪原与蓝白色的妖精。琪露诺撒下冰锥，把飞到半途的子弹冻住，再一口气扇形射出。",
+      "st1.alt": "第一关：冬日森林背景上的蓝色冰弹",
+      "st2.title": "彩虹花园",
+      "st2.boss": "首领：红美铃 — 红魔馆的门卫",
+      "st2.desc": "夜色中的花园与彩虹妖精。美铃转动彩色的风铃漩涡，子弹会一边飞一边变色、变向。",
+      "st2.alt": "第二关：花园中五彩缤纷的子弹与彩虹妖精",
+      "st3.title": "绯红之月",
+      "st3.boss": "首领：蕾米莉亚·斯卡蕾特 — 鲜红恶魔",
+      "st3.desc": "绯红的天空与猩红飞刀。连续三张符卡、密集的弹环，还有斜向交错的长枪。",
+      "st3.alt": "第三关：绯红之月下蕾米莉亚密集的猩红长枪与飞刀",
+      "st4.title": "巴瓦鲁图书馆",
+      "st4.boss": "首领：帕秋莉·诺蕾姬 — 不动的大图书馆",
+      "st4.desc": "每一本书都是咒语的图书馆。火焰印记、太阳耀斑，以及同时袭来的五种元素。",
+      "st4.alt": "第四关：图书馆背景上的紫色弹幕",
+      "st5.title": "钟楼",
+      "st5.boss": "首领：十六夜咲夜 — 完美而潇洒的从者",
+      "st5.desc": "时间停止之塔的午夜。银色飞刀、钟表，以及让时间凝固的世界。",
+      "st5.alt": "第五关：钟楼背景上的银色飞刀与钟表",
+      "st6.title": "禁忌游戏",
+      "st6.boss": "首领：芙兰朵露·斯卡蕾特 — 恶魔之妹",
+      "st6.desc": "洋馆门后的最后一场游戏。四张禁忌符卡、水晶之翼，以及 QED「477」——最终试炼。",
+      "st6.alt": "第六关：地下室中芙兰朵露周围的水晶与猩红弹幕",
+
+      "gallery.title": "截图画廊",
+      "gal1.cap": "选择主角与技能",
+      "gal1.alt": "选择主角与技能的界面：三位主角与四种技能",
+      "gal2.cap": "选择六个关卡之一",
+      "gal2.alt": "关卡选择界面：六张关卡卡片与最高分记录",
+      "gal3.cap": "首领登场前的关卡开场",
+      "gal3.alt": "关卡开场画面：首领芙兰朵露的立绘、称号与台词",
+      "gal4.cap": "游戏说明",
+      "gal4.alt": "游戏说明界面：目标、操作与玩法提示",
+      "gal5.cap": "关卡结算",
+      "gal5.alt": "关卡结算界面：得分、擦弹、时间、符卡与菜单选项",
+      "gal6.cap": "游戏结束",
+      "gal6.alt": "游戏结束界面：本局统计与重试选项",
+      "gal7.cap": "结局",
+      "gal7.alt": "结局画面：全部角色、结局文字与制作的谢意",
+
+      "controls.title": "操作方式",
+      "ctrl.th_keys": "按键",
+      "ctrl.th_action": "作用",
+      "c1.k": "<kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>",
+      "c1.a": "移动。按住方向键即可平滑飞行。",
+      "c2.k": "<kbd>Z</kbd> 或 <kbd>空格</kbd>",
+      "c2.a": "切换低速聚焦：移动变慢，但会显示判定点，更容易穿过弹幕缝隙。",
+      "c3.k": "<kbd>X</kbd>",
+      "c3.a": "炸弹：清除全屏子弹、伤害敌人，并短暂无敌。",
+      "c4.k": "<kbd>C</kbd>",
+      "c4.a": "发动所选主角的技能。冷却结束后随时可用。",
+      "c5.k": "<kbd>P</kbd> / <kbd>Esc</kbd>",
+      "c5.a": "暂停；游戏中按 <kbd>Esc</kbd> 也会打开暂停菜单。",
+      "c6.k": "<kbd>Enter</kbd> / <kbd>Z</kbd> / <kbd>空格</kbd>",
+      "c6.a": "确认、跳过对话或关卡开场。",
+      "c7.k": "<kbd>M</kbd>",
+      "c7.a": "开启或关闭音乐与音效。",
+      "c8.k": "<kbd>L</kbd>",
+      "c8.a": "在标题画面切换语言：English → 中文 → Русский。",
+      "c9.k": "<kbd>W</kbd> <kbd>S</kbd> / 方向键，<kbd>A</kbd> <kbd>D</kbd>",
+      "c9.a": "菜单导航。选关时 <kbd>1</kbd>–<kbd>6</kbd> 可直接开始对应关卡；选人界面用 <kbd>A</kbd>/<kbd>D</kbd> 切换左右栏。",
+      "tips.title": "灵梦的小贴士",
+      "tips1": "<strong>射击是自动的。</strong>专心躲弹吧，需要精确走位时按住 <kbd>Z</kbd> 进入聚焦。",
+      "tips2": "<strong>擦弹（Graze）。</strong>贴着子弹擦过会获得分数并累计擦弹数，但不会伤及生命。",
+      "tips3": "<strong>符卡（Spell Card）。</strong>整张符卡阶段一次都没中弹并击破首领，就能拿到高额奖励和结算星星。",
+      "tips4": "<strong>红色 P</strong> 提升火力（最高 4 级），<strong>蓝色菱形</strong> 直接加分。",
+      "tips5": "<strong>炸弹与技能。</strong>炸弹（<kbd>X</kbd>）清屏并给予无敌，技能（<kbd>C</kbd>）会冷却。别舍不得用——危急时刻保住性命更重要。",
+      "tips6": "俄语键盘布局同样可用：<kbd>Ц</kbd><kbd>Ф</kbd><kbd>Ы</kbd><kbd>В</kbd> 移动，<kbd>Я</kbd> 聚焦，<kbd>Ч</kbd> 炸弹，<kbd>С</kbd> 技能。",
+
+      "run.title": "如何运行",
+      "req.title": "运行条件",
+      "req1": "<strong>Python 3.14+</strong>——不需要安装其他任何东西。",
+      "req2": "<strong>支持 24 位真彩色的真实终端</strong>：kitty、WezTerm、Alacritty、Foot、Konsole、GNOME Terminal、Windows Terminal 等。",
+      "req3": "<strong>字体</strong>需包含半块字符 <code>▀</code> 与中日韩文字/西里尔字母——JetBrains Mono、Cascadia Code、DejaVu Sans Mono 等常见等宽字体均可。",
+      "req4": "<strong>窗口</strong>至少 80×26 个字符；推荐 120×40 或更大。改变窗口大小时游戏会即时自适应。",
+      "req5": "<strong>声音（可选）。</strong>需要 <code>ffplay</code>、<code>pw-play</code> 或 <code>paplay</code>；没有时游戏会静音运行。也可以用 <code>TOUHOU_AUDIO_PLAYER</code> 指定其他播放器。",
+      "cli.title": "命令行参数",
+      "cli.stage": "直接从第 1–6 关开始（跳过菜单）",
+      "cli.lang": "界面语言：en（默认）、zh 或 ru",
+      "cli.character": "主角：reimu、marisa 或 sakuya",
+      "cli.skill": "技能：orb、spark、timestop 或 slash",
+      "cli.no_music": "不播放音乐",
+      "cli.no_sfx": "不播放音效",
+      "cli.reset_save": "重置最高分、进度与设置",
+      "cli.save_file": "使用自定义存档文件",
+      "cli.seed": "固定随机种子",
+      "cli.version": "显示版本号",
+      "cli.saved": "最高分、语言、静音状态、主角与技能保存在 <code>~/.config/touhou-terminal/save.json</code>。",
+
+      "under.title": "实现原理",
+      "u1.t": "渲染",
+      "u1.b": "<code>game/engine.py</code> 维护像素帧缓冲与文字层。输出前把每个单元格合成带前景色与背景色的 <code>▀</code>，未变化的行不会重绘。",
+      "u2.t": "玩法",
+      "u2.b": "<code>game/play.py</code> 每秒 60 步：角色移动、自动射击、弹幕生成、擦弹、碰撞、炸弹、技能与首领阶段。<code>game/stages.py</code> 描述六个关卡的波次与符卡。",
+      "u3.t": "主角与技能",
+      "u3.b": "<code>game/chars.py</code> 定义三位可选主角的弹幕、炸弹与立绘，以及四种带冷却的技能。",
+      "u4.t": "立绘、字体与背景",
+      "u4.b": "<code>game/core.py</code> 包含 5×7 像素字体，以及手工绘制的角色、首领与妖精立绘。<code>game/background.py</code> 程序化绘制夜空、月亮、雾气、花园、图书馆、钟楼与地下室。",
+      "u5.t": "芯片音乐与音效",
+      "u5.b": "<code>game/music.py</code> 用方波、三角波与噪声合成 WAV 缓存并交给外部播放器；<code>game/soundtrack.py</code> 收录 13 首原创曲目，<code>game/i18n.py</code> 保存英、中、俄三语文案。",
+      "u6.t": "机器人、截图与测试",
+      "u6.b": "<code>tools/bot.py</code> 验证六个关卡均可通关。<code>tools/capture.py</code> 与 <code>tools/make_gif.py</code> 用引擎真实画面生成 PNG 与 GIF。<code>python3 -m unittest discover -s tests</code> 共 88 项测试。",
+
+      "faq.title": "常见问题",
+      "q1": "终端里的画面为什么看起来像像素画？",
+      "a1": "每个 <code>▀</code>（上半块）竖直方向覆盖两个像素：上半部分用文字颜色，下半部分用背景色。这样上下分辨率翻倍，再加上 24 位真彩色，就有了完整的像素画效果；文字层则直接画在同一网格上。",
+      "q2": "不支持真彩色的普通终端能玩吗？",
+      "a2": "游戏面向 24 位真彩色（<code>COLORTERM=truecolor</code>）。仅支持 256 色的终端画质会明显下降，过旧的终端模拟器可能显示异常。",
+      "q3": "有音乐和音效吗？",
+      "a3": "有！13 首曲目和 21 种音效全部由纯 Python 合成，通过 <code>ffplay</code>、<code>pw-play</code> 或 <code>paplay</code> 播放，不使用任何 ZUN 原曲或提取素材。按 <kbd>M</kbd> 可静音，也可以用 <code>--no-music</code> / <code>--no-sfx</code> 启动。找不到播放器时游戏只会安静地继续运行。",
+      "q4": "支持哪些语言？",
+      "a4": "默认英文，同时支持中文与俄文：在标题画面按 <kbd>L</kbd>、选择菜单里的语言项，或使用 <code>--lang</code> 参数。菜单、HUD、剧情对话和文档均已翻译；符卡名称与原作一样保留英文。",
+      "q5": "可以选哪些主角和技能？",
+      "a5": "博丽灵梦、雾雨魔理沙与十六夜咲夜，每位都有独特的弹幕、立绘与炸弹；四种带冷却的技能任选：追踪御札、迷你魔炮、时间停止、断魂斩。",
+      "q6": "游戏难度如何？",
+      "a6": "第一关一两次就能过；之后图书馆、钟楼会越来越密集，最后的“禁忌游戏”更有五个阶段、四张符卡。不过有了炸弹、技能和聚焦，六个关卡都能通关——机器人测试已经验证。",
+      "q7": "游戏会保存进度吗？",
+      "a7": "会：各关最高分、通关次数、总最高分，以及语言、静音、主角与技能都保存在 <code>~/.config/touhou-terminal/save.json</code>。加 <code>--reset-save</code> 即可重置。",
+      "q8": "这是官方的东方 Project 游戏吗？",
+      "a8": "不是。这是基于东方 Project 世界观的非商业同人作品，角色与原作版权归 ZUN / Team Shanghai Alice 所有，本项目与版权方无关。",
+
+      "footer.tagline": "基于东方 Project 的非商业同人游戏。东方 Project 版权归 ZUN / Team Shanghai Alice 所有，本项目与版权方无关。",
+      "footer.src": "GitHub 源码",
+      "footer.lic": "MIT 许可证",
+      "footer.made": "用对弹幕与终端的热爱制作"
+    }
+  };
+
+  var nodes = document.querySelectorAll("[data-i18n]");
+  var alts = document.querySelectorAll("[data-i18n-alt]");
+  var metaDesc = document.querySelector('meta[name="description"]');
+  var ogTitle = document.querySelector('meta[property="og:title"]');
+  var ogDesc = document.querySelector('meta[property="og:description"]');
+  nodes.forEach(function (el) { el.dataset.enHtml = el.innerHTML; });
+  alts.forEach(function (el) { el.dataset.enAlt = el.getAttribute("alt") || ""; });
+
+  function applyLang(lang) {
+    if (lang !== "en" && !DICT[lang]) lang = "en";
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+    var table = DICT[lang] || {};
+    nodes.forEach(function (el) {
+      var key = el.dataset.i18n;
+      var val = lang === "en" ? el.dataset.enHtml : (table[key] !== undefined ? table[key] : el.dataset.enHtml);
+      el.innerHTML = val;
+    });
+    alts.forEach(function (el) {
+      var key = el.dataset.i18nAlt;
+      el.setAttribute("alt", lang === "en" ? el.dataset.enAlt : (table[key] !== undefined ? table[key] : el.dataset.enAlt));
+    });
+    var meta = META[lang] || META.en;
+    document.title = meta.title;
+    if (metaDesc) metaDesc.setAttribute("content", meta.desc);
+    if (ogTitle) ogTitle.setAttribute("content", meta.title);
+    if (ogDesc) ogDesc.setAttribute("content", meta.desc);
+    document.querySelectorAll("[data-set-lang]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.setLang === lang ? "true" : "false");
+    });
+    try { localStorage.setItem("touhou-lang", lang); } catch (e) {}
+    if (history.replaceState) {
+      var url = location.pathname + location.hash;
+      if (lang !== "en") url = location.pathname + "?lang=" + lang + location.hash;
+      history.replaceState(null, "", url);
+    }
+  }
+
+  var params = new URLSearchParams(location.search);
+  var saved = null;
+  try { saved = localStorage.getItem("touhou-lang"); } catch (e) {}
+  var initial = params.get("lang") || saved || "en";
+  if (initial === "cn") initial = "zh";
+  applyLang(initial);
+
+  document.querySelectorAll("[data-set-lang]").forEach(function (btn) {
+    btn.addEventListener("click", function () { applyLang(btn.dataset.setLang); });
+  });
+})();
+</script>
 </body>
 </html>

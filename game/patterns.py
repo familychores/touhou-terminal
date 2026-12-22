@@ -26,6 +26,7 @@ PALETTES: dict[str, tuple[int, int, int, int]] = {
     "orange": (0xFFFFFF, 0xFF8A3D, 0x7A2E10, 0xFFC29A),
     "white": (0xFFFFFF, 0xE8E4FF, 0x6A6A9A, 0xF6F4FF),
     "scarlet": (0xFFFFFF, 0xFF4D5E, 0x7A0F22, 0xFFB3BD),
+    "silver": (0xFFFFFF, 0xDCE8FF, 0x5A6A8A, 0xF0F6FF),
 }
 
 RAINBOW = ("scarlet", "gold", "lime", "cyan", "blue", "purple")

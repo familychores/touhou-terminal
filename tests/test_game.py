@@ -283,10 +283,18 @@ class TestPatterns(unittest.TestCase):
 # Stages
 # ==========================================================================
 class TestStages(unittest.TestCase):
-    def test_three_stages_with_expected_content(self) -> None:
-        self.assertEqual(len(STAGES), 3)
-        self.assertEqual([s.id for s in STAGES], [1, 2, 3])
-        self.assertEqual([s.boss_name for s in STAGES], ["Чирно", "Хон Мэйлин", "Ремилия Скарлет"])
+    def test_six_stages_with_expected_content(self) -> None:
+        self.assertEqual(len(STAGES), 6)
+        self.assertEqual([s.id for s in STAGES], [1, 2, 3, 4, 5, 6])
+        self.assertEqual(
+            [s.boss_name for s in STAGES],
+            ["Cirno", "Hong Meiling", "Remilia Scarlet",
+             "Patchouli Knowledge", "Sakuya Izayoi", "Flandre Scarlet"],
+        )
+        self.assertEqual(
+            [s.theme for s in STAGES],
+            ["ice", "garden", "scarlet", "voile", "clock", "extra"],
+        )
         for st in STAGES:
             events, spec = st.build()
             self.assertGreater(len(events), 15)
@@ -628,17 +636,79 @@ class TestApp(unittest.TestCase):
         self.assertEqual(app.idx, 1)
         app.update(STEP, ["up"])
         self.assertEqual(app.idx, 0)
-        app.update(STEP, ["up"])  # wraps around
-        self.assertEqual(app.idx, 3)
+        app.update(STEP, ["up"])  # wraps around (5 items: Start, Stages, How to Play, Language, Quit)
+        self.assertEqual(app.idx, 4)
         app.update(STEP, ["enter"])
         self.assertFalse(app.running)
+
+    def test_title_language_cycle_and_persist(self) -> None:
+        path = tmp_save("lang.json")
+        app = App(cols=120, rows=40, save_path=path, seed=1)
+        self.assertEqual(app.lang, "en")
+        self.assertIn("Language: English", app.render().to_plain())
+        app.update(STEP, ["l"])
+        self.assertEqual(app.lang, "zh")
+        self.assertIn("语言", app.render().to_plain())
+        # language menu item cycles too
+        app.idx = 3
+        app.update(STEP, ["enter"])
+        self.assertEqual(app.lang, "ru")
+        self.assertIn("Язык", app.render().to_plain())
+        # persisted to save
+        self.assertEqual(app_mod.load_save(path)["lang"], "ru")
+        app2 = App(cols=120, rows=40, save_path=path, seed=1)
+        self.assertEqual(app2.lang, "ru")
+        # explicit --lang overrides the save
+        app3 = App(cols=120, rows=40, save_path=path, seed=1, lang="en")
+        self.assertEqual(app3.lang, "en")
+
+    def test_char_select_scene(self) -> None:
+        app = self.make_app()
+        app.update(STEP, ["enter"])  # Start Game -> character/skill select
+        self.assertEqual(app.mode, app_mod.MODE_CHAR)
+        text = app.render().to_plain()
+        self.assertIn("Reimu Hakurei", text)
+        self.assertIn("Homing Amulet", text)
+        app.update(STEP, ["down", "down"])  # pick Sakuya
+        app.update(STEP, ["right", "down", "down"])  # pick Time Stop
+        app.update(STEP, ["enter"])
+        self.assertEqual(app.mode, MODE_INTRO)
+        self.assertEqual(app.stage, 1)
+        self.assertEqual(app.character, "sakuya")
+        self.assertEqual(app.skill, "timestop")
+        app.update(STEP, ["enter"])
+        advance_play(app, 0.1)
+        self.assertEqual(app.session.character_key, "sakuya")
+        self.assertEqual(app.session.skill_key, "timestop")
+        # saved for next launches
+        saved = app_mod.load_save(app.save_path)
+        self.assertEqual((saved["character"], saved["skill"]), ("sakuya", "timestop"))
+        # Esc backs out of char select without changing mode target
+        app2 = self.make_app()
+        app2.update(STEP, ["down", "enter"])
+        self.assertEqual(app2.mode, MODE_SELECT)
+        app2.update(STEP, ["enter"])  # stage 1 card -> char select
+        self.assertEqual(app2.mode, app_mod.MODE_CHAR)
+        self.assertEqual(app2.pending_stage, 1)
+        app2.update(STEP, ["esc"])
+        self.assertEqual(app2.mode, MODE_SELECT)
+
+    def test_mute_toggle_persists(self) -> None:
+        path = tmp_save("mute.json")
+        app = App(cols=120, rows=40, save_path=path, seed=1)
+        self.assertFalse(app.muted)
+        app.update(STEP, ["m"])
+        self.assertTrue(app.muted)
+        self.assertTrue(app_mod.load_save(path)["muted"])
+        app.update(STEP, ["m"])
+        self.assertFalse(app_mod.load_save(path)["muted"])
 
     def test_how_to_and_back(self) -> None:
         app = self.make_app()
         app.update(STEP, ["down", "down", "enter"])
         self.assertEqual(app.mode, MODE_HOWTO)
         scr = app.render()
-        self.assertIn("КАК ИГРАТЬ", scr.to_plain())
+        self.assertIn("HOW TO PLAY", scr.to_plain())
         app.update(STEP, ["esc"])
         self.assertEqual(app.mode, MODE_TITLE)
 
@@ -649,10 +719,12 @@ class TestApp(unittest.TestCase):
         app.update(STEP, ["down"])
         self.assertEqual(app.idx, 1)
         app.update(STEP, ["enter"])
+        self.assertEqual(app.mode, app_mod.MODE_CHAR)
+        app.update(STEP, ["enter"])  # default Reimu & Homing Amulet
         self.assertEqual(app.mode, MODE_INTRO)
         self.assertEqual(app.stage, 2)
         intro_text = app.render().to_plain()
-        self.assertIn("Хон Мэйлин", intro_text)
+        self.assertIn("Hong Meiling", intro_text)
         app.update(STEP, ["enter"])  # skip intro
         advance_play(app, 0.2)
         self.assertEqual(app.mode, MODE_PLAY)
@@ -697,23 +769,23 @@ class TestApp(unittest.TestCase):
 
     def test_results_flow_between_stages_and_ending(self) -> None:
         app = self.make_app()
-        app.start_stage(3, intro=False)
+        app.start_stage(6, intro=False)
         sess = app.session
         sess.player.invuln = 999.0
-        app.summary = {"stage": 3, "title": "Багровая луна", "score": 123456789, "graze": 10,
+        app.summary = {"stage": 6, "title": "Forbidden Game", "score": 123456789, "graze": 10,
                        "time": 100.0, "hits": 0, "bombs": 0, "captured": 2, "spells": 3,
                        "lives": 3, "bombs_left": 3, "power": 4.0}
         app.summary["new_record"] = app.record_clear(app.summary)
         self.assertTrue(app.summary["new_record"])
         app.set_mode(MODE_RESULTS)
         text = app.render().to_plain()
-        self.assertIn("СТАДИЯ ПРОЙДЕНА", text)
-        self.assertIn("Финал", text)
+        self.assertIn("STAGE CLEAR", text)
+        self.assertIn("Ending", text)
         app.update(STEP, ["enter"])
         self.assertEqual(app.mode, MODE_ENDING)
         advance_play(app, 13.0)
         ending_text = app.render().to_plain()
-        self.assertIn("Спасибо за игру", ending_text)
+        self.assertIn("Thanks for playing!", ending_text)
         self.assertIn("Enter", ending_text)
         app.update(STEP, ["enter"])
         self.assertEqual(app.mode, MODE_TITLE)
@@ -741,7 +813,7 @@ class TestApp(unittest.TestCase):
                 break
         self.assertEqual(app.mode, MODE_GAMEOVER)
         text = app.render().to_plain()
-        self.assertIn("ИГРА ОКОНЧЕНА", text)
+        self.assertIn("GAME OVER", text)
         app.update(STEP, ["enter"])  # retry, skipping the intro
         self.assertEqual(app.mode, MODE_PLAY)
         self.assertEqual(app.stage, 2)
@@ -777,13 +849,13 @@ class TestApp(unittest.TestCase):
         for _ in range(20):
             app.update(STEP, [])
         text = app.render().to_plain()
-        self.assertNotIn("слишком маленькое", text)
+        self.assertNotIn("too small", text)
         app.resize(60, 18)
         small = app.render().to_plain()
-        self.assertIn("слишком маленькое", small)
+        self.assertIn("too small", small)
         app.resize(120, 40)
         big = app.render().to_plain()
-        self.assertNotIn("слишком маленькое", big)
+        self.assertNotIn("too small", big)
 
     def test_every_scene_renders_at_several_sizes(self) -> None:
         for cols, rows in ((120, 40), (100, 32), (90, 28), (80, 26), (140, 46)):
@@ -835,6 +907,411 @@ class TestApp(unittest.TestCase):
 
 
 # ==========================================================================
+# Localization, audio, characters and skills
+# ==========================================================================
+class FakeAudio:
+    """Duck-typed Audio stand-in that records calls instead of playing them."""
+
+    def __init__(self) -> None:
+        self.music: list[str | None] = []
+        self.sfx_calls: list[str] = []
+        self.muted = False
+
+    @property
+    def current_track(self):
+        return self.music[-1] if self.music else None
+
+    def play_music(self, key) -> None:
+        if key != self.current_track:
+            self.music.append(key)
+
+    def sfx(self, name: str) -> None:
+        self.sfx_calls.append(name)
+
+    def set_muted(self, muted: bool) -> None:
+        self.muted = bool(muted)
+
+    def toggle_mute(self) -> bool:
+        self.muted = not self.muted
+        return self.muted
+
+    def shutdown(self) -> None:
+        pass
+
+
+class TestI18n(unittest.TestCase):
+    def test_key_parity_and_non_empty(self) -> None:
+        import re
+        from game import i18n
+        langs = i18n.LANG_ORDER
+        self.assertEqual(langs, ("en", "zh", "ru"))
+        base = set(i18n.STRINGS["en"])
+        for lang in langs:
+            self.assertEqual(set(i18n.STRINGS[lang]), base, f"keys differ for {lang}")
+            for key in base:
+                self.assertTrue(str(i18n.STRINGS[lang][key]).strip(), f"{lang}:{key} empty")
+        for key in base:
+            ph = {lang: set(re.findall(r"\{(\w+)\}", str(i18n.STRINGS[lang][key]))) for lang in langs}
+            self.assertEqual(ph["en"], ph["ru"], f"placeholder mismatch {key}")
+            self.assertEqual(ph["en"], ph["zh"], f"placeholder mismatch {key}")
+
+    def test_t_set_lang_and_helpers(self) -> None:
+        from game import i18n
+        old = i18n.get_lang()
+        try:
+            self.assertEqual(i18n.set_lang("ZH"), "zh")
+            self.assertEqual(i18n.get_lang(), "zh")
+            self.assertEqual(i18n.t("menu.start"), i18n.STRINGS["zh"]["menu.start"])
+            self.assertEqual(i18n.t("menu.start", "en"), "Start Game")
+            self.assertEqual(i18n.next_lang("en"), "zh")
+            self.assertEqual(i18n.next_lang("zh"), "ru")
+            self.assertEqual(i18n.next_lang("ru"), "en")
+            self.assertEqual(i18n.normalize_lang("pt"), "en")
+            self.assertEqual(i18n.lang_name("ru"), "Русский")
+            self.assertEqual(i18n.stage_text(STAGES[0], "boss_name", lang="en"), "Cirno")
+            # Spell Cards keep their English names, non-spell phases localize
+            _, spec = STAGES[0].build()
+            for i, phase in enumerate(spec.phases):
+                txt = i18n.phase_text(STAGES[0].key, spec.phases, i, lang="ru")
+                if phase.spell:
+                    self.assertEqual(txt, phase.name)
+                else:
+                    self.assertEqual(txt, i18n.STRINGS["ru"][f"stage.{STAGES[0].key}.phase.{i}"])
+        finally:
+            i18n.set_lang(old)
+
+    def test_width_helpers_with_cjk(self) -> None:
+        from game.engine import clip_width, dwidth, wrap_text
+        self.assertEqual(dwidth("abc"), 3)
+        self.assertEqual(dwidth("中文"), 4)
+        self.assertEqual(dwidth("a中b"), 4)
+        self.assertEqual(clip_width("a中b", 3), "a中")
+        self.assertEqual(clip_width("中文字", 4), "中文")
+        self.assertEqual(clip_width("abc", 0), "")
+        lines = wrap_text("这是一个很长的中文句子需要换行显示", 8)
+        self.assertGreater(len(lines), 1)
+        for ln in lines:
+            self.assertLessEqual(dwidth(ln), 8)
+        lines = wrap_text("hello world wrapping test", 10)
+        self.assertTrue(all(dwidth(ln) <= 10 for ln in lines))
+        joined = "".join(lines).replace(" ", "")
+        self.assertEqual(joined, "helloworldwrappingtest")
+
+    def test_render_all_scenes_in_every_language(self) -> None:
+        from game import i18n, app as app_mod
+        for lang in ("en", "ru", "zh"):
+            for cols, rows in ((80, 26), (120, 40)):
+                app = App(cols=cols, rows=rows, save_path=tmp_save("i18n.json"), seed=3, lang=lang)
+                self.assertIn(i18n.t("menu.start", lang), app.render().to_plain())
+                for mode in (app_mod.MODE_HOWTO, app_mod.MODE_SELECT, app_mod.MODE_CHAR):
+                    app.set_mode(mode)
+                    self.assertGreater(len(app.render().to_plain()), 100)
+                for stage_id in range(1, len(STAGES) + 1):
+                    app.start_stage(stage_id)
+                    self.assertGreater(len(app.render().to_plain()), 100)
+                    app.begin_play()
+                    advance_play(app, 0.3, god=True)
+                    self.assertGreater(len(app.render().to_plain()), 100)
+                    app.set_mode(app_mod.MODE_PAUSE)
+                    self.assertIn(i18n.t("pause.title", lang), app.render().to_plain())
+                    app.summary = app.session.summary()
+                    app.set_mode(app_mod.MODE_RESULTS)
+                    self.assertIn(i18n.t("results.title", lang), app.render().to_plain())
+                    app.set_mode(app_mod.MODE_GAMEOVER)
+                    self.assertIn(i18n.t("gameover.title", lang), app.render().to_plain())
+                app.start_ending()
+                advance_play(app, 13.2)
+                self.assertIn(i18n.t("ending.line.3", lang), app.render().to_plain())
+
+
+class TestAudio(unittest.TestCase):
+    def test_sfx_registry_and_wav_rendering(self) -> None:
+        from game import music
+        self.assertGreaterEqual(len(music.SFX_BUILDERS), 21)
+        for required in (
+            "menu_move", "menu_ok", "menu_back", "player_hit", "bomb", "enemy_die",
+            "midboss_die", "boss_die", "spell_start", "spell_capture", "spell_fail",
+            "timeout", "skill_orb", "skill_spark", "skill_timestop", "skill_slash",
+            "stage_clear", "gameover", "item", "power", "phase_start",
+        ):
+            self.assertIn(required, music.SFX_BUILDERS)
+        d = tmp_save("cache")
+        for name in music.SFX_BUILDERS:
+            path = music.ensure_sfx(name, d)
+            data = path.read_bytes()
+            self.assertEqual(data[:4], b"RIFF")
+            self.assertEqual(data[8:12], b"WAVE")
+            self.assertGreater(len(data), 200)
+
+    def test_track_renders_wav(self) -> None:
+        from game import music
+        d = tmp_save("cache")
+        path = music.ensure_track("stage1", d)
+        data = path.read_bytes()
+        self.assertEqual(data[:4], b"RIFF")
+        self.assertEqual(data[8:12], b"WAVE")
+        self.assertGreater(len(data), 100_000)
+        with self.assertRaises(KeyError):
+            music.ensure_track("no-such-track", d)
+        with self.assertRaises(KeyError):
+            music.ensure_sfx("no-such-sfx", d)
+
+    @unittest.skipIf(FAST, "renders all tracks (slow)")
+    def test_every_track_renders_and_has_expected_length(self) -> None:
+        from game import music, soundtrack
+        expected = {"title", "ending", "gameover", "boss1", "boss2", "boss3", "final"}
+        expected |= {f"stage{i}" for i in range(1, 7)}
+        self.assertTrue(expected <= set(soundtrack.TRACKS))
+        d = tmp_save("cache")
+        for key in soundtrack.TRACKS:
+            path = music.ensure_track(key, d)
+            data = path.read_bytes()
+            self.assertEqual(data[:4], b"RIFF", key)
+            self.assertEqual(data[8:12], b"WAVE", key)
+            self.assertGreater(len(data), 200_000, key)
+
+    def test_silent_audio_mode(self) -> None:
+        from game.music import Audio
+        a = Audio(music=False, sfx=False, player="/bin/true", cache_dir=tmp_save("cache"))
+        self.assertFalse(a.music_enabled)
+        self.assertFalse(a.sfx_enabled)
+        a.play_music("title")
+        a.sfx("menu_ok")
+        self.assertEqual(a.current_track, "title")
+        a.set_muted(True)
+        self.assertTrue(a.muted)
+        a.toggle_mute()
+        self.assertFalse(a.muted)
+        a.shutdown()
+
+    def test_menu_and_gameplay_audio_events(self) -> None:
+        audio = FakeAudio()
+        app = App(cols=120, rows=40, save_path=tmp_save("audio.json"), seed=3, audio=audio)
+        self.assertEqual(audio.current_track, "title")
+        app.update(STEP, ["down"])
+        self.assertIn("menu_move", audio.sfx_calls)
+        app.update(STEP, ["down", "enter"])
+        self.assertEqual(app.mode, MODE_HOWTO)
+        self.assertIn("menu_ok", audio.sfx_calls)
+        app.update(STEP, ["esc"])
+        self.assertIn("menu_back", audio.sfx_calls)
+        # a stage starts its own theme; boss phases switch to the boss track
+        app.start_stage(4)
+        self.assertEqual(audio.current_track, "stage4")
+        app.begin_play()
+        self.assertEqual(audio.current_track, "stage4")
+        sess = app.session
+        _, spec = STAGES[3].build()
+        sess.start_boss(spec)
+        app.update(STEP, [])
+        self.assertEqual(audio.current_track, "boss2")
+        # leaving play for game over / ending changes music
+        app.set_mode(app_mod.MODE_GAMEOVER)
+        self.assertEqual(audio.current_track, "gameover")
+        app.start_ending()
+        self.assertEqual(audio.current_track, "ending")
+        # mute toggle is forwarded to the audio backend
+        app.update(STEP, ["m"])
+        self.assertTrue(audio.muted)
+        app.update(STEP, ["m"])
+        self.assertFalse(audio.muted)
+
+    def test_play_session_sfx(self) -> None:
+        from game import i18n
+        i18n.set_lang("en")
+        audio = FakeAudio()
+        sess = PlaySession(STAGES[0], 72, 80, seed=1, audio=audio)
+        sess.player.invuln = 0.0
+        sess.use_bomb()
+        self.assertIn("bomb", audio.sfx_calls)
+        sess.skill_cd = 0.0
+        sess.use_skill()
+        self.assertIn("skill_orb", audio.sfx_calls)
+        sess.player.invuln = 0.0
+        sess._player_hit()
+        self.assertIn("player_hit", audio.sfx_calls)
+        sess.enemies.clear()
+        e = sess.spawn_fairy("fairy_blue", 20, 20, 1, None)
+        sess._on_enemy_killed(e)
+        self.assertIn("enemy_die", audio.sfx_calls)
+        m = sess.spawn_midboss("fairy_ice_big", "Boss", 10, None)
+        sess._on_enemy_killed(m)
+        self.assertIn("midboss_die", audio.sfx_calls)
+        sess.player.invuln = 0.0
+        sess.add_toast("x")
+        sess.toasts.clear()
+        sess._collect(type("I", (), {"kind": "point", "x": 1, "y": 1, "dead": False})())
+        self.assertIn("item", audio.sfx_calls)
+        # boss phases
+        _, spec = STAGES[0].build()
+        sess.start_boss(spec)
+        sess.player.invuln = 999.0
+        for _ in range(int(12.0 / STEP)):
+            sess.update(STEP, [])
+            if {"spell_start", "phase_start"} & set(audio.sfx_calls):
+                break
+        self.assertTrue({"spell_start", "phase_start"} & set(audio.sfx_calls))
+
+
+class TestCharactersAndSkills(unittest.TestCase):
+    def setUp(self) -> None:
+        from game import i18n
+        i18n.set_lang("en")
+
+    def _session(self, character="reimu", skill="orb", stage=1, audio=None, seed=1):
+        from game.chars import CHARACTERS
+        sess = PlaySession(STAGES[stage - 1], 72, 80, seed=seed, character=character,
+                           skill=skill, audio=audio)
+        return sess
+
+    def test_characters_fire_their_own_shots(self) -> None:
+        from game.chars import CHARACTER_ORDER, CHARACTERS
+        kinds = {"reimu": "ofuda", "marisa": "star", "sakuya": "knife"}
+        for key in CHARACTER_ORDER:
+            for power, lvl in ((1.0, 1), (2.0, 2), (3.0, 3), (4.0, 4)):
+                sess = self._session(character=key)
+                sess.player.power = power
+                sess.shots.clear()
+                sess._fire_shots()
+                self.assertEqual(len(sess.shots), len(CHARACTERS[key]["levels"][lvl]), key)
+                self.assertTrue(all(sh.kind == kinds[key] for sh in sess.shots))
+                self.assertGreater(len(sess.shots), 0)
+            # sprite and rendering differences are wired up
+            sess = self._session(character=key)
+            sess.player.power = 4.0
+            sess._fire_shots()
+            scr = Screen(72, 80)
+            sess.render(scr, 73)
+            self.assertGreater(len(scr.to_ansi()), 100)
+        # Marisa hits harder, Sakuya shoots faster, Reimu is the all-rounder
+        self.assertGreater(
+            CHARACTERS["marisa"]["levels"][1][0][2], CHARACTERS["reimu"]["levels"][1][0][2]
+        )
+        self.assertLess(CHARACTERS["sakuya"]["shot_period"], CHARACTERS["reimu"]["shot_period"])
+        self.assertGreater(
+            len(CHARACTERS["sakuya"]["levels"][1]), len(CHARACTERS["reimu"]["levels"][1])
+        )
+
+    def test_bomb_uses_character_stats(self) -> None:
+        from game.chars import CHARACTERS
+        sess = self._session(character="marisa")
+        boss = sess.spawn_midboss("fairy_ice_big", "Target", 500, None)
+        sess.use_bomb()
+        self.assertEqual(sess.player.bombs, 2)
+        self.assertAlmostEqual(sess.bomb_t, CHARACTERS["marisa"]["bomb_time"])
+        self.assertAlmostEqual(500 - boss.hp, CHARACTERS["marisa"]["bomb_enemy"])
+        self.assertEqual(sess.bombs_used, 1)
+
+    def test_skill_cooldown_blocks_spam(self) -> None:
+        sess = self._session(skill="orb")
+        self.assertTrue(sess.skill_cd <= 0)
+        sess.use_skill()
+        self.assertEqual(sess.skills_used, 1)
+        self.assertGreater(sess.skill_cd, 0)
+        self.assertGreater(len(sess.shots), 0)
+        n = len(sess.shots)
+        sess.use_skill()
+        self.assertEqual(sess.skills_used, 1)
+        self.assertEqual(len(sess.shots), n)
+        self.assertTrue(any("Homing Amulet" in tst["text"] or "s" in tst["text"] for tst in sess.toasts))
+        # cooldown ticks down during play
+        sess.update(1.0, [])
+        self.assertLess(sess.skill_cd, 9.0)
+
+    def test_orb_skill_homes_and_damages(self) -> None:
+        sess = self._session(skill="orb")
+        sess.events.clear()
+        sess.player.x, sess.player.y = 36.0, 70.0
+        e = sess.spawn_fairy("fairy_blue", 36.0, 30.0, 80.0, None, phase="out")
+        sess.use_skill()
+        for _ in range(40):
+            sess.update(STEP, [])
+            if e.dead or e not in sess.enemies:
+                break
+        self.assertTrue(e.dead or e not in sess.enemies or e.hp < 80.0)
+
+    def test_spark_skill_pierces_enemies(self) -> None:
+        sess = self._session(skill="spark")
+        sess.events.clear()
+        p = sess.player
+        p.x, p.y = 36.0, 70.0
+        e1 = sess.spawn_fairy("fairy_blue", p.x, p.y - 24.0, 60.0, None, phase="out")
+        e2 = sess.spawn_fairy("fairy_blue", p.x, p.y - 44.0, 60.0, None, phase="out")
+        sess.use_skill()
+        self.assertTrue(any(sh.kind == "spark" and sh.pierce > 0 for sh in sess.shots))
+        for _ in range(40):
+            sess.update(STEP, [])
+        self.assertLess(e1.hp, 60.0)
+        self.assertLess(e2.hp, 60.0)
+
+    def test_timestop_slows_bullets_and_enemies(self) -> None:
+        sess = self._session(skill="timestop")
+        sess.events.clear()
+        sess.bullets.clear()
+        b = Bullet(x=10.0, y=20.0, vx=30.0, vy=0.0, color="red")
+        sess.bullets.append(b)
+        sess.use_skill()
+        self.assertGreater(sess.slow_t, 0.0)
+        for _ in range(5):
+            sess.update(0.1, [])
+        # 0.5 s at 25% speed = ~3.75 px instead of 15 px
+        self.assertAlmostEqual(b.x - 10.0, 30.0 * 0.5 * 0.25, delta=0.25)
+        # after the effect ends, bullets move at full speed again
+        sess.slow_t = 0.0
+        x0 = b.x
+        sess.update(0.12, [])
+        self.assertAlmostEqual(b.x - x0, 30.0 * 0.12, delta=0.2)
+
+    def test_slash_skill_clears_bullets_and_hurts_nearby(self) -> None:
+        sess = self._session(skill="slash")
+        sess.events.clear()
+        p = sess.player
+        p.x, p.y = 36.0, 70.0
+        sess.bullets.clear()
+        near = Bullet(x=p.x + 12.0, y=p.y - 10.0, vx=0.0, vy=0.0, color="red")
+        far = Bullet(x=4.0, y=4.0, vx=0.0, vy=0.0, color="blue")
+        sess.bullets.extend([near, far])
+        e_near = sess.spawn_fairy("fairy_blue", p.x + 12.0, p.y - 12.0, 40.0, None, phase="out")
+        e_far = sess.spawn_fairy("fairy_blue", 4.0, 4.0, 40.0, None, phase="out")
+        sess.use_skill()
+        self.assertEqual(sess.bullets, [far])
+        self.assertLess(e_near.hp, 40.0)
+        self.assertEqual(e_far.hp, 40.0)
+
+    def test_save_sanitizes_unknown_values(self) -> None:
+        path = tmp_save("bad.json")
+        path.write_text(
+            '{"highscore": "1500", "lang": "klingon", "muted": 1, "character": "yuyuko",'
+            ' "skill": "nuke", "stages": {"1": {"best": "20", "clears": 2}}}',
+            encoding="utf-8",
+        )
+        data = app_mod.load_save(path)
+        self.assertEqual(data["highscore"], 1500)
+        self.assertEqual(data["lang"], "en")
+        self.assertTrue(data["muted"])
+        self.assertEqual((data["character"], data["skill"]), ("reimu", "orb"))
+        self.assertEqual(data["stages"]["1"], {"best": 20, "clears": 2})
+        app = App(cols=80, rows=26, save_path=path, seed=1)
+        self.assertEqual((app.character, app.skill, app.lang), ("reimu", "orb", "en"))
+
+    def test_cli_flags_for_characters_skills_and_audio(self) -> None:
+        p = app_mod.build_parser()
+        args = p.parse_args(["--lang", "zh", "--character", "sakuya", "--skill", "timestop",
+                             "--no-music", "--no-sfx", "--stage", "5"])
+        self.assertEqual((args.lang, args.character, args.skill), ("zh", "sakuya", "timestop"))
+        self.assertTrue(args.no_music and args.no_sfx)
+        self.assertEqual(args.stage, 5)
+        import contextlib, io
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                p.parse_args(["--character", "nobody"])
+            with self.assertRaises(SystemExit):
+                p.parse_args(["--skill", "nuke"])
+            with self.assertRaises(SystemExit):
+                p.parse_args(["--lang", "pt"])
+
+
+# ==========================================================================
 # Headless bot playthroughs (slow)
 # ==========================================================================
 @unittest.skipIf(FAST, "slow bot playthroughs skipped (TOUHOU_FAST_TESTS=1)")
@@ -857,6 +1334,21 @@ class TestBotClears(unittest.TestCase):
 
     def test_stage_3_is_clearable(self) -> None:
         res = self._run(3, 2)
+        self.assertEqual(res["mode"], MODE_RESULTS)
+        self.assertGreater(res["score"], 50000)
+
+    def test_stage_4_is_clearable(self) -> None:
+        res = self._run(4, 2)
+        self.assertEqual(res["mode"], MODE_RESULTS)
+        self.assertGreater(res["score"], 50000)
+
+    def test_stage_5_is_clearable(self) -> None:
+        res = self._run(5, 2)
+        self.assertEqual(res["mode"], MODE_RESULTS)
+        self.assertGreater(res["score"], 50000)
+
+    def test_stage_6_is_clearable(self) -> None:
+        res = self._run(6, 2)
         self.assertEqual(res["mode"], MODE_RESULTS)
         self.assertGreater(res["score"], 50000)
 
@@ -893,9 +1385,9 @@ class TestPtySmoke(unittest.TestCase):
                         break
                     out += chunk
                 if not sent and b"\x1b[?1049h" in out and b"38;2;" in out:
-                    # navigate to "Выход" (3 downs: s,s,s) and confirm
+                    # navigate to "Quit" (4 downs: s,s,s,s) and confirm
                     time.sleep(0.25)
-                    os.write(master, b"sss\r")
+                    os.write(master, b"ssss\r")
                     sent = True
                 if proc.poll() is not None:
                     break
@@ -916,7 +1408,7 @@ class TestPtySmoke(unittest.TestCase):
             cwd=str(ROOT), timeout=20,
         )
         self.assertEqual(proc.returncode, 2)
-        self.assertIn("терминал", proc.stderr.decode("utf-8", "ignore"))
+        self.assertIn("terminal", proc.stderr.decode("utf-8", "ignore").lower())
 
 
 if __name__ == "__main__":
