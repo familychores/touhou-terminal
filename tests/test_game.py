@@ -1099,6 +1099,54 @@ class TestAudio(unittest.TestCase):
         # a missing folder is simply ignored
         self.assertIsNone(music.resolve_custom_track("final", base / "missing"))
 
+    def test_each_heroine_has_her_own_boss_slot(self) -> None:
+        from game import music
+        from game.app import _boss_track
+        self.assertEqual([_boss_track(i) for i in range(1, 7)],
+                         ["cirno", "meiling", "remilia", "patchouli", "sakuya", "final"])
+        base = tmp_save("girls")
+        folder = base / "music"
+        folder.mkdir(parents=True)
+        cache = base / "cache"
+        # no custom files: each slot falls back to its built-in boss track
+        for slot, builtin in (("cirno", "boss1"), ("meiling", "boss1"),
+                              ("remilia", "boss2"), ("patchouli", "boss2"),
+                              ("sakuya", "boss3"), ("final", "final")):
+            self.assertEqual(music.track_source(slot, cache, folder),
+                             music.ensure_track(builtin, cache), slot)
+        # official Touhou 6 titles (with track-number prefixes) map per girl
+        files = {
+            "cirno": "02. Beloved Tomboyish Girl.mp3",
+            "meiling": "04 - Shanghai Teahouse ~ Chinese Tea.flac",
+            "remilia": "06. Septette for the Dead Princess.ogg",
+            "patchouli": "08. Locked Girl ~ The Girl's Secret Room.mp3",
+            "sakuya": "10. Lunar Clock ~ Luna Dial.mp3",
+            "final": "U.N. Owen Was Her?.ogg",
+        }
+        for slot, name in files.items():
+            (folder / name).write_bytes(b"x" * 64)
+            self.assertEqual(music.track_source(slot, cache, folder), folder / name, slot)
+        # original Japanese titles work too
+        jp_dir = base / "jp"
+        jp_dir.mkdir()
+        jp = jp_dir / "02. おてんば恋娘.mp3"
+        jp.write_bytes(b"y" * 64)
+        self.assertEqual(music.resolve_custom_track("cirno", jp_dir), jp)
+        # a direct slot key beats an alias; the old group keys still cover
+        # both girls of their group when no individual file exists
+        other = base / "group"
+        other.mkdir()
+        (other / "boss1.mp3").write_bytes(b"z")
+        self.assertEqual(music.resolve_custom_track("cirno", other), other / "boss1.mp3")
+        self.assertEqual(music.resolve_custom_track("meiling", other), other / "boss1.mp3")
+        (other / "meiling.wav").write_bytes(b"z")
+        self.assertEqual(music.resolve_custom_track("meiling", other), other / "meiling.wav")
+        self.assertEqual(music.resolve_custom_track("cirno", other), other / "boss1.mp3")
+        (other / "stage3.mp3").write_bytes(b"z")
+        (other / "remilia.flac").write_bytes(b"z")
+        self.assertEqual(music.resolve_custom_track("stage3", other), other / "stage3.mp3")
+        self.assertEqual(music.resolve_custom_track("remilia", other), other / "remilia.flac")
+
     def test_audio_loop_plays_custom_music_file(self) -> None:
         from game.music import Audio
         base = tmp_save("custom-audio")
@@ -1154,7 +1202,7 @@ class TestAudio(unittest.TestCase):
         _, spec = STAGES[3].build()
         sess.start_boss(spec)
         app.update(STEP, [])
-        self.assertEqual(audio.current_track, "boss2")
+        self.assertEqual(audio.current_track, "patchouli")
         # leaving play for game over / ending changes music
         app.set_mode(app_mod.MODE_GAMEOVER)
         self.assertEqual(audio.current_track, "gameover")

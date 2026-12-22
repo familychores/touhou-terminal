@@ -29,7 +29,7 @@ from .i18n import (
 from .play import PlaySession, STEP
 from .stages import ENDING_LINES, STAGES
 
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 MIN_COLS, MIN_ROWS = 80, 26
 REC_COLS, REC_ROWS = 120, 40
 RENDER_FPS = 30.0
@@ -121,12 +121,16 @@ def compute_layout(cols: int, rows: int) -> tuple[int, int, int]:
 
 
 def _boss_track(stage_id: int) -> str:
-    if stage_id <= 2:
-        return "boss1"
-    if stage_id <= 4:
-        return "boss2"
+    if stage_id == 1:
+        return "cirno"
+    if stage_id == 2:
+        return "meiling"
+    if stage_id == 3:
+        return "remilia"
+    if stage_id == 4:
+        return "patchouli"
     if stage_id == 5:
-        return "boss3"
+        return "sakuya"
     return "final"
 
 

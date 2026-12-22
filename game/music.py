@@ -6,10 +6,13 @@ are original compositions in the Touhou style; no copyrighted music is used.
 
 Players can also drop their own legally obtained tracks into
 ``~/.config/touhou-terminal/music/`` (or ``$TOUHOU_MUSIC_DIR``, or
-``--music-dir PATH``).  Files are matched by name to a track key, e.g.
-``stage6.mp3`` or ``final.ogg``; friendly aliases such as ``flandre`` or
-``un_owen_was_her`` map to the final boss theme.  Custom files always override
-the built-in synthesized track for that key.  Nothing copyrighted is bundled.
+``--music-dir PATH``).  Files are matched by name to a track slot: the 13
+built-in track keys, plus virtual boss slots for each heroine (``cirno``,
+``meiling``, ``remilia``, ``patchouli``, ``sakuya``; Flandre uses ``final``).
+Friendly aliases include the official Touhou 6 theme titles (e.g.
+``beloved_tomboyish_girl``, ``septette_for_the_dead_princess``,
+``un_owen_was_her``).  Custom files always override the built-in synthesized
+track for that slot.  Nothing copyrighted is bundled.
 
 Playback uses the first available player: ffplay, pw-play or paplay.  When no
 player or audio device exists, the game simply runs silently.
@@ -20,6 +23,7 @@ import array
 import math
 import os
 import queue
+import re
 import shutil
 import subprocess
 import threading
@@ -616,24 +620,65 @@ def ensure_track(key: str, cache_dir: Path | None = None) -> Path:
 # --------------------------------------------------------------------------
 CUSTOM_MUSIC_EXTS = (".mp3", ".flac", ".ogg", ".opus", ".wav", ".m4a", ".aac")
 
-# Friendly file names (normalised: lowercase letters and digits only) that
-# map onto a built-in track key.  Any name matching the key itself also works.
+# Virtual boss slots: every heroine gets her own slot so each one can have
+# her own theme file.  Without a custom file a slot falls back to one of the
+# built-in synthesized boss tracks.
+TRACK_FALLBACK: dict[str, str] = {
+    "cirno": "boss1",
+    "meiling": "boss1",
+    "remilia": "boss2",
+    "patchouli": "boss2",
+    "sakuya": "boss3",
+}
+
+# Friendly file names that map onto a track slot.  Matching normalises names
+# to lowercase letters/digits (CJK letters are kept) and ignores leading track
+# numbers like "06. ".  The key itself (e.g. stage6.mp3) always has priority;
+# among aliases the extension order in CUSTOM_MUSIC_EXTS decides.
 TRACK_ALIASES: dict[str, tuple[str, ...]] = {
-    "title": ("titletheme", "menu", "menutheme"),
-    "stage1": ("cirno", "cirnotheme", "stage1theme"),
-    "stage2": ("meiling", "hongmeiling", "stage2theme"),
-    "stage3": ("remilia", "remiliascarlet", "scarlet", "stage3theme"),
-    "stage4": ("patchouli", "patchouliknowledge", "voile", "library", "stage4theme"),
-    "stage5": ("sakuya", "sakuyasizayoi", "clocktower", "stage5theme"),
-    "stage6": ("flandre", "flandrescarlet", "unowen", "unowenwasher", "owen", "stage6theme"),
-    "boss1": ("cirnoboss", "boss1theme"),
-    "boss2": ("meilingboss", "remiliaboss", "patchouliboss", "boss2theme"),
-    "boss3": ("sakuyaboss", "boss3theme"),
-    "final": ("flandre", "flandrescarlet", "unowen", "unowenwasher", "owen",
-              "unowenwasherher", "finalboss", "finaltheme"),
-    "ending": ("endingtheme", "staffroll", "credits"),
+    "title": ("titletheme", "menu", "menutheme",
+              "adreammorescarletthanred", "scarletdream", "赤より紅い夢"),
+    # Stage themes: name the file after the stage key or the stage's girl.
+    "stage1": ("stage1theme", "cirno", "asoulasredasagroundcherry", "groundcherry",
+               "hoozuki", "ほおずきみたいに紅い魂"),
+    "stage2": ("stage2theme", "meiling", "lunateelf", "lunate", "ルーネイトエルフ"),
+    "stage3": ("stage3theme", "remilia", "shanghaialiceofmeiji17", "shanghaialice",
+               "shanghaialicemeiji17", "meiji17", "明治十七年の上海アリス"),
+    "stage4": ("stage4theme", "patchouli", "voilethemagiclibrary", "voile",
+               "magiclibrary", "ヴワル魔法図書館"),
+    "stage5": ("stage5theme", "sakuya", "maidandthepocketwatchofblood",
+               "maidandthepocketwatch", "maidbloodclock", "pocketwatch",
+               "メイドと血の懐中時計"),
+    "stage6": ("stage6theme", "flandre", "flandrescarlet", "unowen", "unowenwasher",
+               "owen", "centennial", "centennialfestival",
+               "thecentennialfestivalformagicalgirls", "centennialfestivalformagicalgirls",
+               "magicalgirls", "魔法少女達の百年祭"),
+    # Boss themes: one slot per girl (EoSD girls each have their own).
+    "cirno": ("boss1", "boss1theme", "belovedtomboyishgirl", "tomboyishgirl",
+              "otenba", "otenbakomusume", "おてんば恋娘"),
+    "meiling": ("boss1", "boss1theme", "hongmeiling", "shanghaiteahouse",
+                "shanghaiteahousechinesetea", "chinesetea", "上海紅茶館", "上海紅茶館chinesetea"),
+    "remilia": ("boss2", "boss2theme", "remiliascarlet", "scarlet",
+                "septetteforthedeadprincess", "septette", "deadprincess",
+                "亡き王女の為のセプテット"),
+    "patchouli": ("boss2", "boss2theme", "patchouliknowledge", "library",
+                  "lockedgirl", "lockedgirlthesecretroom", "thegirlssecretroom",
+                  "lockedgirlthegirlssecretroom", "thesecretroom", "ラクトガール",
+                  "ラクトガール少女密室"),
+    "sakuya": ("boss3", "boss3theme", "sakuyasizayoi", "clocktower",
+               "lunarclock", "lunarclocklunadial", "lunadial", "floweringnight",
+               "月時計", "月時計ルナダイアル"),
+    "final": ("finalboss", "finaltheme", "flandre", "flandrescarlet", "unowen",
+              "unowenwasher", "unowenwasherher", "owen", "u.n. owen was her?",
+              "U.N.オーエンは彼女なのか"),
+    "ending": ("endingtheme", "staffroll", "credits",
+               "eternitymoretransientthanscarlet", "crimsonbelvedere",
+               "crimsonbelvedereeasterndream", "easterndream",
+               "紅より儚い永遠", "紅楼", "紅楼easterndream"),
     "gameover": ("gameovertheme", "gameovertune"),
 }
+
+_TRACK_NUM_RE = re.compile(r"^\s*\d{1,3}\s*[\s._\-)\]]+\s*")
 
 
 def custom_music_dir() -> Path:
@@ -647,31 +692,41 @@ def custom_music_dir() -> Path:
 
 
 def _norm_name(text: str) -> str:
+    """Normalise a file stem or alias: drop a leading track number and all
+    punctuation/spaces, lowercase the rest (CJK characters are kept)."""
+    text = _TRACK_NUM_RE.sub("", text, count=1)
     return "".join(ch for ch in text.lower() if ch.isalnum())
 
 
 def track_names(key: str) -> tuple[str, ...]:
     """All normalised file stems accepted for ``key`` (key itself first)."""
     from .soundtrack import TRACKS
-    if key not in TRACKS:
+    if key not in TRACKS and key not in TRACK_ALIASES:
         raise KeyError(f"unknown track: {key!r}")
-    return (_norm_name(key), *(_norm_name(a) for a in TRACK_ALIASES.get(key, ())))
+    names: list[str] = []
+    for name in (key, *TRACK_ALIASES.get(key, ())):
+        norm = _norm_name(name)
+        if norm and norm not in names:
+            names.append(norm)
+    return tuple(names)
 
 
 def resolve_custom_track(key: str, music_dir: Path | None = None) -> Path | None:
     """Return a local audio file overriding ``key``, or ``None``.
 
     Files in ``music_dir`` (default :func:`custom_music_dir`) are matched by
-    normalised stem against :func:`track_names`; when several extensions
-    exist for the same name, the first in :data:`CUSTOM_MUSIC_EXTS` wins.
+    normalised stem against :func:`track_names`.  A file named exactly after
+    the slot (``stage6.mp3``, ``remilia.mp3``) wins over alias matches; among
+    matches of the same tier the first extension in :data:`CUSTOM_MUSIC_EXTS`
+    wins.
     """
-    names = set(track_names(key))
+    names = track_names(key)
     folder = Path(music_dir).expanduser() if music_dir is not None else custom_music_dir()
     try:
         entries = sorted(folder.iterdir(), key=lambda p: p.name.lower())
     except OSError:
         return None
-    best: tuple[int, Path] | None = None
+    index: dict[str, tuple[int, Path]] = {}
     for entry in entries:
         try:
             if not entry.is_file():
@@ -679,12 +734,25 @@ def resolve_custom_track(key: str, music_dir: Path | None = None) -> Path | None
         except OSError:
             continue
         ext = entry.suffix.lower()
-        if ext not in CUSTOM_MUSIC_EXTS or _norm_name(entry.stem) not in names:
+        if ext not in CUSTOM_MUSIC_EXTS:
             continue
+        norm = _norm_name(entry.stem)
         rank = CUSTOM_MUSIC_EXTS.index(ext)
-        if best is None or rank < best[0]:
-            best = (rank, entry)
-    return best[1] if best is not None else None
+        current = index.get(norm)
+        if current is None or rank < current[0]:
+            index[norm] = (rank, entry)
+    direct = index.get(names[0])
+    if direct is not None:
+        return direct[1]
+    aliases = set(names[1:])
+    best: tuple[int, str, Path] | None = None
+    for norm, (rank, entry) in index.items():
+        if norm not in aliases:
+            continue
+        cand = (rank, entry.name.lower(), entry)
+        if best is None or cand[:2] < best[:2]:
+            best = cand
+    return best[2] if best is not None else None
 
 
 def track_source(key: str, cache_dir: Path | None = None,
@@ -693,7 +761,7 @@ def track_source(key: str, cache_dir: Path | None = None,
     custom = resolve_custom_track(key, music_dir)
     if custom is not None:
         return custom
-    return ensure_track(key, cache_dir)
+    return ensure_track(TRACK_FALLBACK.get(key, key), cache_dir)
 
 
 def ensure_sfx(name: str, cache_dir: Path | None = None) -> Path:

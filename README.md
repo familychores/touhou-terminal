@@ -75,26 +75,47 @@ python3 touhou.py                  # launch the updated game
 
 The repository ships only original chiptune, so no ZUN soundtrack or fan remix is bundled. You can still play your **own** music in the game: put audio files you legally have into `~/.config/touhou-terminal/music/` (or any folder passed with `--music-dir PATH`, or `$TOUHOU_MUSIC_DIR`). Supported formats: `.mp3`, `.flac`, `.ogg`, `.opus`, `.wav`, `.m4a`, `.aac`.
 
-Name a file after the track it should replace — matching ignores case, spaces and punctuation:
+Name a file after the track, stage or heroine it should replace — matching ignores case, spaces, punctuation and leading track numbers like `02. `:
 
 ```text
 ~/.config/touhou-terminal/music/
-├── un_owen_was_her.mp3   # → Flandre: stage 6 theme and final boss theme
-├── stage1.mp3            # → stage 1 theme
-├── boss1.ogg             # → Cirno boss theme
-├── title.flac            # → title screen
-└── ending.mp3            # → ending / credits
+├── 02. Beloved Tomboyish Girl.mp3              # Cirno — stage 1 and her boss fight
+├── 04. Shanghai Teahouse ~ Chinese Tea.flac    # Meiling — stage 2 and her boss fight
+├── 06. Septette for the Dead Princess.ogg      # Remilia — stage 3 and her boss fight
+├── 08. Locked Girl ~ The Girl's Secret Room.mp3  # Patchouli — stage 4 and her boss fight
+├── 10. Lunar Clock ~ Luna Dial.mp3             # Sakuya — stage 5 and her boss fight
+├── U.N. Owen Was Her?.ogg                      # Flandre — stage 6 and the final boss
+├── stage1.mp3 ... stage6.mp3                   # per-stage themes
+├── title.flac                                  # title screen / menus
+└── ending.mp3                                  # ending / credits
 ```
 
-| File name | Replaces |
-|---|---|
-| `title` | title screen / menus |
-| `stage1` … `stage6` | stage themes |
-| `boss1`, `boss2`, `boss3` | mid-game boss themes (Cirno / stage 3–4 bosses / Sakuya) |
-| `final` | final boss theme (Flandre) |
-| `ending`, `gameover` | ending and game-over themes |
+**Every heroine has her own boss slot.** If no custom file matches, the slot falls back to a built-in synthesized boss theme:
 
-Friendly aliases also work: `cirno` → `stage1`, `meiling` → `stage2`, `remilia` → `stage3`, `patchouli` → `stage4`, `sakuya` → `stage5`, and `flandre` / `un_owen` / `un_owen_was_her` → both `stage6` and `final`. To put the same song on every stage, copy it under several names. A custom file always takes priority over the built-in track of that key; delete the file (or start with `--no-music`) to go back to the original chiptune. Playback needs one of `ffplay`, `pw-play` or `paplay`.
+| Girl | Stage | Boss slot | File names that work (case/punctuation-insensitive) |
+|---|---|---|---|
+| Cirno | 1 | `cirno` (builtin `boss1`) | `cirno`, `beloved_tomboyish_girl`, `otenba`, `おてんば恋娘` |
+| Meiling | 2 | `meiling` (builtin `boss1`) | `meiling`, `chinese_tea`, `shanghai_teahouse`, `上海紅茶館` |
+| Remilia | 3 | `remilia` (builtin `boss2`) | `remilia`, `septette`, `septette_for_the_dead_princess`, `亡き王女の為のセプテット` |
+| Patchouli | 4 | `patchouli` (builtin `boss2`) | `patchouli`, `locked_girl`, `locked_girl_the_girls_secret_room`, `ラクトガール` |
+| Sakuya | 5 | `sakuya` (builtin `boss3`) | `sakuya`, `lunar_clock`, `luna_dial`, `flowering_night`, `月時計` |
+| Flandre | 6 | `final` | `flandre`, `un_owen`, `un_owen_was_her`, `owen` |
+
+A stage file can also be named after its heroine (`cirno.mp3` plays through all of stage 1 including the boss, `remilia.mp3` through stage 3, and so on). Stage, title and ending slots also accept the official Touhou 6 titles:
+
+| Slot | Official track aliases |
+|---|---|
+| `title` | `a_dream_more_scarlet_than_red`, `赤より紅い夢` |
+| `stage1` | `a_soul_as_red_as_a_ground_cherry`, `hoozuki`, `ほおずきみたいに紅い魂` |
+| `stage2` | `lunate_elf`, `ルーネイトエルフ` |
+| `stage3` | `shanghai_alice_of_meiji_17`, `明治十七年の上海アリス` |
+| `stage4` | `voile_the_magic_library`, `ヴワル魔法図書館` |
+| `stage5` | `maid_and_the_pocketwatch_of_blood`, `メイドと血の懐中時計` |
+| `stage6` | `the_centennial_festival_for_magical_girls`, `魔法少女達の百年祭` |
+| `final` | `un_owen_was_her`, `U.N.オーエンは彼女なのか` |
+| `ending` | `eternity_more_transient_than_scarlet`, `crimson_belvedere`, `紅より儚い永遠`, `紅楼` |
+
+Rules of thumb: a file named exactly after the slot (for example `stage6.mp3` or `remilia.mp3`) beats alias matches; alias matches prefer `.mp3`/`.flac`/`.ogg` over `.wav`; a custom file always replaces the built-in track for that slot, and deleting it restores the chiptune. The generic keys `boss1`, `boss2`, `boss3` still work as fallbacks for both girls of their group. Playback needs one of `ffplay`, `pw-play` or `paplay`.
 
 ## Controls
 
@@ -174,7 +195,7 @@ Each stage starts with streaming, sweeping and hovering fairies, a mid-boss and 
 | `tools/bot.py` | heuristic bot for clearability checks and demos |
 | `tools/capture.py` | render any scene to PNG (via SVG and `rsvg-convert`) |
 | `tools/make_gif.py` | build `docs/demo.gif` from bot-played frames |
-| `tests/test_game.py` | 94 `unittest` tests |
+| `tests/test_game.py` | 95 `unittest` tests |
 
 ## Tests
 
@@ -184,7 +205,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-The suite covers the font and sprites, rendering and ANSI diffing, wide-character text, localization parity across all three languages, character and skill rules, bullet physics and patterns, collisions, grazing, bombs, skills, boss phases, saves, menu navigation, the self-updater against a temporary git remote, custom-music override and alias resolution, the real process via pty in every language, bot clearability of all six stages and rendering of all 13 music tracks.
+The suite covers the font and sprites, rendering and ANSI diffing, wide-character text, localization parity across all three languages, character and skill rules, bullet physics and patterns, collisions, grazing, bombs, skills, boss phases, saves, menu navigation, the self-updater against a temporary git remote, per-heroine boss slots, official-title aliases and custom-music override, the real process via pty in every language, bot clearability of all six stages and rendering of all 13 music tracks.
 
 ## Screenshots and demo
 
@@ -279,28 +300,49 @@ python3 touhou.py                  # запустить обновлённую �
 
 ### Своя музыка
 
-В репозитории лежит только оригинальный чиптюн — ни саундтрек ZUN, ни фанатские ремиксы в поставку не входят. Но свою музыку можно подключить самому: положи легально имеющиеся у тебя аудиофайлы в `~/.config/touhou-terminal/music/` (или в папку, указанную в `--music-dir PATH`, или в `$TOUHOU_MUSIC_DIR`). Поддерживаются `.mp3`, `.flac`, `.ogg`, `.opus`, `.wav`, `.m4a`, `.aac`.
+В репозитории лежит только оригинальный чиптюн — ни саундтрек ZUN, ни фанатские ремиксы в поставку не входят. Но свою музыку можно подключить самому: положи легально имеющиеся у тебя аудиофайлы в `~/.config/touhou-terminal/music/` (или в папку из `--music-dir PATH`, или в `$TOUHOU_MUSIC_DIR`). Форматы: `.mp3`, `.flac`, `.ogg`, `.opus`, `.wav`, `.m4a`, `.aac`.
 
-Назови файл по ключу темы, которую он заменяет — регистр, пробелы и знаки препинания не важны:
+Назови файл по треку, стадии или героине, которую он заменяет — регистр, пробелы, знаки препинания и ведущие номера вроде `02. ` не важны:
 
 ```text
 ~/.config/touhou-terminal/music/
-├── un_owen_was_her.mp3   # → Фландре: тема 6-й стадии и финального босса
-├── stage1.mp3            # → тема 1-й стадии
-├── boss1.ogg             # → тема босса Чирно
-├── title.flac            # → титульный экран
-└── ending.mp3            # → финал / титры
+├── 02. Beloved Tomboyish Girl.mp3              # Чирно — стадия 1 и бой с ней
+├── 04. Shanghai Teahouse ~ Chinese Tea.flac    # Мэйлин — стадия 2 и бой с ней
+├── 06. Septette for the Dead Princess.ogg      # Ремилия — стадия 3 и бой с ней
+├── 08. Locked Girl ~ The Girl's Secret Room.mp3  # Патчули — стадия 4 и бой с ней
+├── 10. Lunar Clock ~ Luna Dial.mp3             # Сакуя — стадия 5 и бой с ней
+├── U.N. Owen Was Her?.ogg                      # Фландре — стадия 6 и финальный босс
+├── stage1.mp3 ... stage6.mp3                   # темы стадий
+├── title.flac                                  # титульный экран / меню
+└── ending.mp3                                  # финал / титры
 ```
 
-| Имя файла | Что заменяет |
-|---|---|
-| `title` | титульный экран и меню |
-| `stage1` … `stage6` | темы стадий |
-| `boss1`, `boss2`, `boss3` | темы боссов середины игры (Чирно / боссы стадий 3–4 / Сакуя) |
-| `final` | тема финального босса (Фландре) |
-| `ending`, `gameover` | темы финала и game over |
+**У каждой героини свой слот босса.** Если пользовательский файл не найден, слот берёт встроенную синтезированную тему босса:
 
-Работают и понятные псевдонимы: `cirno` → `stage1`, `meiling` → `stage2`, `remilia` → `stage3`, `patchouli` → `stage4`, `sakuya` → `stage5`, а `flandre` / `un_owen` / `un_owen_was_her` → сразу `stage6` и `final`. Если хочешь одну песню на все стадии — скопируй файл под несколькими именами. Пользовательский файл всегда приоритетнее встроенной темы с тем же ключом; удали его (или запусти игру с `--no-music`), чтобы вернуться к оригинальному чиптюну. Для воспроизведения нужен один из `ffplay`, `pw-play` или `paplay`.
+| Героиня | Стадия | Слот | Подходящие имена файлов (без учёта регистра и знаков) |
+|---|---|---|---|
+| Чирно | 1 | `cirno` (встроенная `boss1`) | `cirno`, `beloved_tomboyish_girl`, `otenba`, `おてんば恋娘` |
+| Мэйлин | 2 | `meiling` (встроенная `boss1`) | `meiling`, `chinese_tea`, `shanghai_teahouse`, `上海紅茶館` |
+| Ремилия | 3 | `remilia` (встроенная `boss2`) | `remilia`, `septette`, `septette_for_the_dead_princess`, `亡き王女の為のセプテット` |
+| Патчули | 4 | `patchouli` (встроенная `boss2`) | `patchouli`, `locked_girl`, `locked_girl_the_girls_secret_room`, `ラクトガール` |
+| Сакуя | 5 | `sakuya` (встроенная `boss3`) | `sakuya`, `lunar_clock`, `luna_dial`, `flowering_night`, `月時計` |
+| Фландре | 6 | `final` | `flandre`, `un_owen`, `un_owen_was_her`, `owen` |
+
+Файл темы стадии можно назвать и именем её героини (`cirno.mp3` звучит всю стадию 1 вместе с боссом, `remilia.mp3` — всю стадию 3 и т. д.). Слоты стадий, титула и финала также понимают официальные названия тем из Touhou 6:
+
+| Слот | Официальные названия-алиасы |
+|---|---|
+| `title` | `a_dream_more_scarlet_than_red`, `赤より紅い夢` |
+| `stage1` | `a_soul_as_red_as_a_ground_cherry`, `hoozuki`, `ほおずきみたいに紅い魂` |
+| `stage2` | `lunate_elf`, `ルーネイトエルフ` |
+| `stage3` | `shanghai_alice_of_meiji_17`, `明治十七年の上海アリス` |
+| `stage4` | `voile_the_magic_library`, `ヴワル魔法図書館` |
+| `stage5` | `maid_and_the_pocketwatch_of_blood`, `メイドと血の懐中時計` |
+| `stage6` | `the_centennial_festival_for_magical_girls`, `魔法少女達の百年祭` |
+| `final` | `un_owen_was_her`, `U.N.オーエンは彼女なのか` |
+| `ending` | `eternity_more_transient_than_scarlet`, `crimson_belvedere`, `紅より儚い永遠`, `紅楼` |
+
+Полезно помнить: файл, названный точно по слоту (например, `stage6.mp3` или `remilia.mp3`), важнее совпадения по алиасу; среди алиасов `.mp3`/`.flac`/`.ogg` предпочтительнее `.wav`; свой файл всегда заменяет встроенную тему слота, а удаление файла возвращает чиптюн. Общие ключи `boss1`, `boss2`, `boss3` по-прежнему работают как запасные для обеих героинь своей группы. Для воспроизведения нужен один из `ffplay`, `pw-play` или `paplay`.
 
 ### Управление
 
@@ -380,7 +422,7 @@ python3 touhou.py                  # запустить обновлённую �
 | `tools/bot.py` | эвристический бот для проверки проходимости и демо |
 | `tools/capture.py` | снимок любой сцены в PNG (через SVG и `rsvg-convert`) |
 | `tools/make_gif.py` | сборка `docs/demo.gif` из кадров, сыгранных ботом |
-| `tests/test_game.py` | 94 теста на `unittest` |
+| `tests/test_game.py` | 95 тестов на `unittest` |
 
 ### Тесты
 
@@ -390,7 +432,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-Тесты покрывают шрифт и спрайты, рендер и ANSI-дифф, широкие символы, совпадение всех строк локализации, правила героинь и навыков, физику пуль и паттерны, столкновения, graze, бомбы, навыки, фазы боссов, сохранения, навигацию по меню, самообновление на временном git-репозитории, подмену и псевдонимы своей музыки, запуск настоящего процесса через pty на всех трёх языках, прохождение всех шести стадий ботом и рендер всех 13 музыкальных треков.
+Тесты покрывают шрифт и спрайты, рендер и ANSI-дифф, широкие символы, совпадение всех строк локализации, правила героинь и навыков, физику пуль и паттерны, столкновения, graze, бомбы, навыки, фазы боссов, сохранения, навигацию по меню, самообновление на временном git-репозитории, слоты боссов для каждой героини, алиасы официальных названий и подмену своей музыки, запуск настоящего процесса через pty на всех трёх языках, прохождение всех шести стадий ботом и рендер всех 13 музыкальных треков.
 
 ### Скриншоты и демо
 
@@ -487,26 +529,47 @@ python3 touhou.py                  # 启动更新后的游戏
 
 仓库只附带原创芯片音乐，不包含任何 ZUN 原曲或同人混音。但你可以在游戏里播放**你自己的**音乐：把合法持有的音频文件放进 `~/.config/touhou-terminal/music/`（或用 `--music-dir PATH`、环境变量 `$TOUHOU_MUSIC_DIR` 指定其他文件夹）。支持 `.mp3`、`.flac`、`.ogg`、`.opus`、`.wav`、`.m4a`、`.aac`。
 
-文件按要替换的曲目命名即可——匹配时忽略大小写、空格和标点：
+文件按要替换的曲目、关卡或角色命名即可——匹配时忽略大小写、空格、标点以及 `02. ` 这样的开头编号：
 
 ```text
 ~/.config/touhou-terminal/music/
-├── un_owen_was_her.mp3   # → 芙兰朵露：第 6 关主题曲与最终 Boss 主题曲
-├── stage1.mp3            # → 第 1 关主题曲
-├── boss1.ogg             # → 琪露诺 Boss 主题曲
-├── title.flac            # → 标题画面
-└── ending.mp3            # → 结局 / 制作人员名单
+├── 02. Beloved Tomboyish Girl.mp3              # 琪露诺 — 第 1 关及其 Boss 战
+├── 04. Shanghai Teahouse ~ Chinese Tea.flac    # 红美铃 — 第 2 关及其 Boss 战
+├── 06. Septette for the Dead Princess.ogg      # 蕾米莉亚 — 第 3 关及其 Boss 战
+├── 08. Locked Girl ~ The Girl's Secret Room.mp3  # 帕秋莉 — 第 4 关及其 Boss 战
+├── 10. Lunar Clock ~ Luna Dial.mp3             # 咲夜 — 第 5 关及其 Boss 战
+├── U.N. Owen Was Her?.ogg                      # 芙兰朵露 — 第 6 关与最终 Boss
+├── stage1.mp3 ... stage6.mp3                   # 各关卡主题曲
+├── title.flac                                  # 标题画面 / 菜单
+└── ending.mp3                                  # 结局 / 制作人员名单
 ```
 
-| 文件名 | 替换的内容 |
-|---|---|
-| `title` | 标题画面与菜单 |
-| `stage1` … `stage6` | 各关卡主题曲 |
-| `boss1`、`boss2`、`boss3` | 中盘 Boss 主题曲（琪露诺 / 第 3–4 关 Boss / 咲夜） |
-| `final` | 最终 Boss 主题曲（芙兰朵露） |
-| `ending`、`gameover` | 结局与 Game Over 主题曲 |
+**每位角色都有自己的 Boss 曲目槽位。** 如果没有匹配的自定义文件，槽位会回退到内置合成的 Boss 主题曲：
 
-也可以使用更友好的别名：`cirno` → `stage1`，`meiling` → `stage2`，`remilia` → `stage3`，`patchouli` → `stage4`，`sakuya` → `stage5`，而 `flandre` / `un_owen` / `un_owen_was_her` → 同时映射到 `stage6` 和 `final`。想让所有关卡播放同一首歌，就把它复制成多个文件名。自定义文件总是优先于同名的内置曲目；删除文件（或以 `--no-music` 启动）即可恢复原创芯片音乐。播放需要 `ffplay`、`pw-play` 或 `paplay` 之一。
+| 角色 | 关卡 | Boss 槽位 | 可用的文件名（忽略大小写和标点） |
+|---|---|---|---|
+| 琪露诺 | 1 | `cirno`（内置 `boss1`） | `cirno`、`beloved_tomboyish_girl`、`otenba`、`おてんば恋娘` |
+| 红美铃 | 2 | `meiling`（内置 `boss1`） | `meiling`、`chinese_tea`、`shanghai_teahouse`、`上海紅茶館` |
+| 蕾米莉亚 | 3 | `remilia`（内置 `boss2`） | `remilia`、`septette`、`septette_for_the_dead_princess`、`亡き王女の為のセプテット` |
+| 帕秋莉 | 4 | `patchouli`（内置 `boss2`） | `patchouli`、`locked_girl`、`locked_girl_the_girls_secret_room`、`ラクトガール` |
+| 咲夜 | 5 | `sakuya`（内置 `boss3`） | `sakuya`、`lunar_clock`、`luna_dial`、`flowering_night`、`月時計` |
+| 芙兰朵露 | 6 | `final` | `flandre`、`un_owen`、`un_owen_was_her`、`owen` |
+
+关卡主题曲也可以直接用该关角色命名（`cirno.mp3` 会贯穿第 1 关及 Boss 战，`remilia.mp3` 贯穿第 3 关，以此类推）。关卡、标题和结局槽位同样识别东方第 6 作的官方曲名：
+
+| 槽位 | 官方曲名别名 |
+|---|---|
+| `title` | `a_dream_more_scarlet_than_red`、`赤より紅い夢` |
+| `stage1` | `a_soul_as_red_as_a_ground_cherry`、`hoozuki`、`ほおずきみたいに紅い魂` |
+| `stage2` | `lunate_elf`、`ルーネイトエルフ` |
+| `stage3` | `shanghai_alice_of_meiji_17`、`明治十七年の上海アリス` |
+| `stage4` | `voile_the_magic_library`、`ヴワル魔法図書館` |
+| `stage5` | `maid_and_the_pocketwatch_of_blood`、`メイドと血の懐中時計` |
+| `stage6` | `the_centennial_festival_for_magical_girls`、`魔法少女達の百年祭` |
+| `final` | `un_owen_was_her`、`U.N.オーエンは彼女なのか` |
+| `ending` | `eternity_more_transient_than_scarlet`、`crimson_belvedere`、`紅より儚い永遠`、`紅楼` |
+
+小提示：精确按槽位命名的文件（如 `stage6.mp3`、`remilia.mp3`）优先于别名匹配；别名之间优先 `.mp3`/`.flac`/`.ogg` 而非 `.wav`；自定义文件总会替换该槽位的内置曲目，删除文件即可恢复原创芯片音乐。通用键 `boss1`、`boss2`、`boss3` 仍可作为对应组内两位角色的后备。播放需要 `ffplay`、`pw-play` 或 `paplay` 之一。
 
 ### 操作
 
@@ -586,7 +649,7 @@ python3 touhou.py                  # 启动更新后的游戏
 | `tools/bot.py` | 用于可通关性检查与演示的启发式机器人 |
 | `tools/capture.py` | 将任意场景渲染为 PNG（通过 SVG 与 `rsvg-convert`） |
 | `tools/make_gif.py` | 将机器人游玩画面合成为 `docs/demo.gif` |
-| `tests/test_game.py` | 94 个 `unittest` 测试 |
+| `tests/test_game.py` | 95 个 `unittest` 测试 |
 
 ### 测试
 
@@ -596,7 +659,7 @@ python3 -m unittest discover -s tests -v
 TOUHOU_FAST_TESTS=1 python3 -m unittest discover -s tests -v
 ```
 
-测试覆盖字体与像素图、渲染与 ANSI 差分、宽字符文本、三种语言字符串的一致性、角色与技能规则、子弹物理与弹幕、碰撞、擦弹、炸弹、技能、Boss 阶段、存档、菜单导航、在临时 git 仓库上测试自动更新、自定义音乐的替换与别名解析、三种语言下通过 pty 启动真实进程、机器人通关全部六个关卡，以及全部 13 首乐曲的渲染。
+测试覆盖字体与像素图、渲染与 ANSI 差分、宽字符文本、三种语言字符串的一致性、角色与技能规则、子弹物理与弹幕、碰撞、擦弹、炸弹、技能、Boss 阶段、存档、菜单导航、在临时 git 仓库上测试自动更新、每位角色的 Boss 曲目槽位、官方曲名别名与自定义音乐替换、三种语言下通过 pty 启动真实进程、机器人通关全部六个关卡，以及全部 13 首乐曲的渲染。
 
 ### 截图与演示
 
